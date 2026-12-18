@@ -3,265 +3,499 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ACGN TRPG </title>
+  <title>ACGN TRPG</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #111318;
-      --panel: #191d24;
-      --panel-2: #222832;
-      --line: #2f3746;
-      --text: #eef2f7;
-      --muted: #9aa6b8;
-      --accent: #6ea8fe;
-      --ok: #4fd1a5;
-      --warn: #f4b95f;
-      --danger: #f07178;
+      --bg: #f3e6d3;       /* 溫暖米色紙感背景 */
+      --paper: #faf3e8;    /* 卡片底色 */
+      --ink: #1e1c1a;      /* 極簡黑線與文字 */
+      --muted: #6e665e;
+      --line: #2a2622;
+      --accent: #3d5a80;
+      --flash: #2d8a68;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-      background: var(--bg);
-      color: var(--text);
       min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Noto Sans TC", system-ui, -apple-system, sans-serif;
       display: flex;
       flex-direction: column;
     }
+
+    /* 頂部極簡列 */
     header {
+      height: 48px;
+      padding: 0 16px;
+      border-bottom: 2px solid var(--line);
+      background: var(--paper);
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 14px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--line);
-    }
-    .bar-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-    }
-    input, button, select, textarea {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      padding: 6px 10px;
-      font-size: 13px;
-    }
-    button {
-      cursor: pointer;
-    }
-    button:hover { border-color: var(--accent); }
-    button.primary { background: #264573; border-color: var(--accent); }
-    button.danger { background: #5a262c; border-color: var(--danger); }
-    .badge {
-      padding: 3px 8px;
-      border-radius: 999px;
-      font-size: 12px;
-      background: var(--panel-2);
-      border: 1px solid var(--line);
-      color: var(--muted);
-    }
-    .badge.live { color: var(--ok); border-color: var(--ok); }
-    .badge.gm { color: var(--warn); border-color: var(--warn); }
-
-    main {
-      flex: 1;
-      display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 12px;
-      padding: 12px;
-    }
-    @media (max-width: 900px) {
-      main { grid-template-columns: 1fr; }
-    }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
       gap: 10px;
     }
-    .map-box {
-      position: relative;
-      background: #0c0e12;
-      border: 1px dashed var(--line);
-      border-radius: 8px;
-      min-height: 320px;
+    .header-left {
       display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #b5a99c;
+      border: 1px solid var(--line);
+    }
+    .status-dot.live { background: #2d8a68; }
+    .header-right {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--ink);
+      background: var(--paper);
+      border: 1.5px solid var(--line);
+      border-radius: 6px;
+      padding: 5px 10px;
+    }
+    button { cursor: pointer; }
+    button:hover { background: #e8dac5; }
+    button.primary {
+      background: var(--ink);
+      color: var(--paper);
+    }
+    button.primary:hover { opacity: 0.88; }
+    button.active-gm {
+      background: #8c3b32;
+      color: #fff;
+      border-color: #8c3b32;
+    }
+
+    /* 核心三欄佈局：左角色 | 中地圖+擲骰 | 右角色 */
+    .stage {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 190px minmax(0, 1fr) 190px;
+      gap: 18px;
+      padding: 18px;
+      align-items: stretch;
+    }
+    @media (max-width: 900px) {
+      .stage {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .side-col {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .char-card { width: 150px; }
+    }
+
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      justify-content: center;
+    }
+
+    /* 角色卡片（上人下數值） */
+    .char-card {
+      background: var(--paper);
+      border: 2px solid var(--line);
+      border-radius: 4px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform 0.15s, border-color 0.2s, box-shadow 0.2s;
+    }
+    .char-card.flash {
+      border-color: var(--flash);
+      box-shadow: 0 0 0 2px rgba(45, 138, 104, 0.25);
+    }
+    .char-card.inactive { opacity: 0.45; }
+
+    .char-avatar-box {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border: 1.5px solid var(--line);
+      background: #ece0ce;
+      display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
       overflow: hidden;
+      position: relative;
     }
-    .map-box img {
-      max-width: 100%;
-      max-height: 62vh;
+    .char-avatar-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .char-avatar-placeholder {
+      font-size: 26px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .char-name-tag {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(250, 243, 232, 0.9);
+      border-top: 1px solid var(--line);
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .char-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .stat-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      border-bottom: 1px dashed #c8bba8;
+      padding-bottom: 2px;
+    }
+    .stat-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .stat-ctrl button {
+      padding: 0 5px;
+      font-size: 11px;
+      border-radius: 3px;
+      line-height: 1.4;
+    }
+    .gm-card-tools {
+      display: none;
+      gap: 4px;
+      justify-content: space-between;
+    }
+    body.is-gm .gm-card-tools { display: flex; }
+    .gm-card-tools button {
+      padding: 2px 5px;
+      font-size: 11px;
+      flex: 1;
+    }
+
+    /* 中央主區：地圖 + 下方骰子與圓形擲骰鈕 */
+    .center-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+    .map-frame {
+      width: 100%;
+      max-width: 680px;
+      min-height: 360px;
+      background: var(--paper);
+      border: 2px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .map-frame img {
+      width: 100%;
+      max-height: 58vh;
       object-fit: contain;
       display: block;
     }
-    .scene-note {
-      padding: 10px 12px;
-      background: var(--panel-2);
-      border-left: 3px solid var(--accent);
-      border-radius: 6px;
-      font-size: 14px;
-      line-height: 1.5;
+    .map-empty {
+      font-size: 28px;
+      color: var(--muted);
+      letter-spacing: 0.2em;
     }
-    .right-col {
+    .scene-caption {
+      width: 100%;
+      max-width: 680px;
+      text-align: center;
+      font-size: 14px;
+      color: var(--ink);
+      min-height: 22px;
+      padding: 4px 10px;
+      border-bottom: 1.5px solid var(--line);
+    }
+
+    /* 骰子操作區（完全對應草圖位置） */
+    .dice-dock {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .dice-box {
+      width: 96px;
+      height: 96px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      user-select: none;
+    }
+    .dice-value {
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .dice-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .roll-circle {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s;
+    }
+    .roll-circle:hover { background: #e8dac5; }
+    .roll-circle:active { transform: scale(0.94); }
+
+    .dice-quick {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .dice-quick-row {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+    .last-log {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+      min-height: 18px;
+    }
+
+    /* 彈窗面板（連線、GM 管理、紀錄） */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(30, 28, 26, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background: var(--paper);
+      border: 2px solid var(--line);
+      padding: 16px;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
-    .char-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 8px;
-    }
-    .char-card {
-      background: var(--panel-2);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      transition: border-color 0.2s;
-    }
-    .char-card.flash { border-color: var(--ok); }
-    .char-card.inactive { opacity: 0.55; }
-    .char-top {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-    .char-top img {
-      width: 42px;
-      height: 42px;
-      border-radius: 6px;
-      object-fit: cover;
-      background: var(--panel);
-      border: 1px solid var(--line);
-    }
-    .stats-list {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .stat-row {
+    .modal-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 6px;
-      font-size: 13px;
-      background: var(--panel);
-      padding: 4px 8px;
-      border-radius: 6px;
+      border-bottom: 1.5px solid var(--line);
+      padding-bottom: 8px;
+      font-weight: 700;
     }
-    .stat-controls {
+    .field {
       display: flex;
+      flex-direction: column;
       gap: 4px;
-      align-items: center;
     }
-    .stat-controls button { padding: 2px 6px; font-size: 12px; }
-    .logs {
-      max-height: 280px;
-      overflow-y: auto;
+    .field label { font-size: 12px; color: var(--muted); }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .log-list {
       display: flex;
       flex-direction: column;
       gap: 6px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+    .log-row {
+      padding: 6px 8px;
+      border: 1px solid #d4c6b2;
+      background: #fffaf2;
       font-size: 13px;
     }
-    .log-item {
-      padding: 7px 9px;
-      border-radius: 6px;
-      background: var(--panel-2);
-      border-left: 3px solid var(--line);
-    }
-    .log-item.dice { border-left-color: var(--accent); }
-    .log-item.stat { border-left-color: var(--ok); }
-    .log-item.map { border-left-color: var(--warn); }
-    .muted { color: var(--muted); font-size: 12px; }
-    .gm-only { display: none; }
-    body.is-gm .gm-only { display: flex; }
-    body.is-gm .gm-only-block { display: block; }
-    .gm-only-block { display: none; }
-    .row-gap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   </style>
 </head>
 <body>
   <header>
-    <div class="bar-group">
-      <strong>TRPG 桌</strong>
-      <input id="sbUrl" placeholder="Supabase Project URL" style="width:210px" />
-      <input id="sbKey" placeholder="Publishable / anon key" style="width:190px" />
-      <input id="roomCode" value="CLUB01" placeholder="房號" style="width:90px" />
-      <button class="primary" id="btnConnect">連線</button>
-      <span id="rtStatus" class="badge">未連線</span>
+    <div class="header-left">
+      <span id="statusDot" class="status-dot"></span>
+      <span id="roomTitle">ACGN TRPG</span>
     </div>
-    <div class="bar-group">
-      <span id="gmBadge" class="badge">玩家視角</span>
-      <button id="btnToggleGm">GM 模式</button>
+    <div class="header-right">
+      <button id="btnOpenLogs">紀錄</button>
+      <button id="btnOpenGm">GM</button>
+      <button id="btnOpenSettings">連線設定</button>
     </div>
   </header>
 
-  <main>
-    <section class="card">
-      <div class="row-gap" style="justify-content:space-between">
-        <strong id="roomTitle">尚未連線</strong>
-        <select id="mapSelect" style="max-width:220px"></select>
+  <main class="stage">
+    <!-- 左側角色欄 -->
+    <aside id="leftCol" class="side-col"></aside>
+
+    <!-- 中央地圖與擲骰區 -->
+    <section class="center-col">
+      <div class="map-frame">
+        <img id="mapImg" alt="地圖" style="display:none" />
+        <div id="mapEmpty" class="map-empty">地圖</div>
       </div>
 
-      <div class="map-box">
-        <img id="mapImg" alt="目前地圖" style="display:none" />
-        <span id="mapEmpty" class="muted">尚無地圖</span>
-      </div>
+      <div id="sceneCaption" class="scene-caption">等待連線或 GM 更新情境</div>
 
-      <div id="sceneNote" class="scene-note">等待連線...</div>
+      <div class="dice-dock">
+        <div class="dice-box" id="diceDisplay" title="點擊快速擲骰">
+          <div id="diceValue" class="dice-value">100</div>
+          <div id="diceSub" class="dice-sub">1d100</div>
+        </div>
 
-      <div class="gm-only row-gap">
-        <input id="sceneInput" placeholder="更新當下情境文字" style="flex:1" />
-        <button id="btnSaveScene" class="primary">更新情境</button>
-      </div>
+        <button class="roll-circle" id="btnMainRoll">擲骰</button>
 
-      <div class="gm-only row-gap">
-        <input id="mapTitleInput" placeholder="地圖名稱" style="width:150px" />
-        <input id="mapFileInput" type="file" accept="image/*" />
-        <button id="btnUploadMap" class="primary">上傳地圖</button>
-      </div>
-    </section>
-
-    <div class="right-col">
-      <section class="card">
-        <div class="row-gap" style="justify-content:space-between">
-          <strong>角色與數值</strong>
-          <div class="gm-only row-gap">
-            <input id="newCharName" placeholder="角色名稱" style="width:110px" />
-            <input id="newCharStats" placeholder='數值 如 HP:100,SAN:60' style="width:170px" />
-            <button id="btnAddChar" class="primary">新增角色</button>
+        <div class="dice-quick">
+          <div class="dice-quick-row">
+            <input id="actorName" placeholder="你的角色名" style="width:120px" />
+            <input id="diceFormula" value="1d100" style="width:76px" />
+          </div>
+          <div class="dice-quick-row">
+            <button onclick="setAndRoll('1d100')">1d100</button>
+            <button onclick="setAndRoll('1d20')">1d20</button>
+            <button onclick="setAndRoll('1d6')">1d6</button>
           </div>
         </div>
-        <div id="charGrid" class="char-grid"></div>
-      </section>
+      </div>
+      <div id="lastLog" class="last-log"></div>
+    </section>
 
-      <section class="card">
-        <div class="row-gap">
-          <input id="actorName" placeholder="你的名字 / 角色名" style="width:140px" />
-          <button onclick="rollFormula('1d100')">1d100</button>
-          <button onclick="rollFormula('1d20')">1d20</button>
-          <button onclick="rollFormula('1d6')">1d6</button>
-          <input id="diceFormula" value="2d6+3" style="width:95px" />
-          <button class="primary" onclick="rollFormula(document.getElementById('diceFormula').value)">擲骰</button>
-        </div>
-        <div id="logs" class="logs"></div>
-      </section>
-    </div>
+    <!-- 右側角色欄 -->
+    <aside id="rightCol" class="side-col"></aside>
   </main>
+
+  <!-- 彈窗：連線設定 -->
+  <div id="modalSettings" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span>Supabase 連線設定</span>
+        <button onclick="closeModal('modalSettings')">關閉</button>
+      </div>
+      <div class="field">
+        <label>Project URL</label>
+        <input id="sbUrl" placeholder="https://xxxx.supabase.co" />
+      </div>
+      <div class="field">
+        <label>Publishable / anon key</label>
+        <input id="sbKey" placeholder="sb_publishable_..." />
+      </div>
+      <div class="field">
+        <label>房號</label>
+        <input id="roomCode" value="CLUB01" />
+      </div>
+      <button class="primary" id="btnConnect">連線到房間</button>
+    </div>
+  </div>
+
+  <!-- 彈窗：GM 管理 -->
+  <div id="modalGm" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span>GM 管理面板</span>
+        <button onclick="closeModal('modalGm')">關閉</button>
+      </div>
+
+      <div id="gmAuthBox" class="field">
+        <label>輸入 GM PIN（預設 1234）</label>
+        <div class="row">
+          <input id="gmPinInput" type="password" placeholder="PIN" style="flex:1" />
+          <button class="primary" id="btnVerifyGm">解鎖 GM</button>
+        </div>
+      </div>
+
+      <div id="gmControlsBox" style="display:none; flex-direction:column; gap:12px;">
+        <div class="field">
+          <label>切換現有地圖</label>
+          <select id="mapSelect"></select>
+        </div>
+        <div class="field">
+          <label>上傳新地圖</label>
+          <div class="row">
+            <input id="mapTitleInput" placeholder="地圖名稱" style="flex:1" />
+            <input id="mapFileInput" type="file" accept="image/*" />
+            <button class="primary" id="btnUploadMap">上傳</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>當下情境文字</label>
+          <div class="row">
+            <input id="sceneInput" placeholder="輸入情境提示" style="flex:1" />
+            <button class="primary" id="btnSaveScene">更新</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>新增角色</label>
+          <div class="row">
+            <input id="newCharName" placeholder="角色名" style="width:110px" />
+            <input id="newCharStats" placeholder="HP:100,SAN:60" style="flex:1" />
+            <button class="primary" id="btnAddChar">新增</button>
+          </div>
+        </div>
+        <button onclick="logoutGm()">離開 GM 模式</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗：即時紀錄 -->
+  <div id="modalLogs" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span>跑團即時紀錄</span>
+        <button onclick="closeModal('modalLogs')">關閉</button>
+      </div>
+      <div id="logList" class="log-list"></div>
+    </div>
+  </div>
 
   <script>
     let sb = null;
@@ -274,21 +508,33 @@
 
     const $ = (id) => document.getElementById(id);
 
-    // 載入本機暫存的連線設定
-    $('sbUrl').value = localStorage.getItem('trpg_sb_url') || 'https://kmdfmctnayvruupnmzro.supabase.co';
-    $('sbKey').value = localStorage.getItem('trpg_sb_key') || 'sb_publishable__AasZ6PbDxfsaWZwxwHZVA_uynqw-GT';
-    $('roomCode').value = localStorage.getItem('trpg_room_code') || 'CLUB01';
+const DEFAULT_SB_URL = 'https://kmdfmctnayvruupnmzro.supabase.co';
+const DEFAULT_SB_KEY = 'sb_publishable__AasZ6PbDxfsaWZwxwHZVA_uynqw-GT';
+const DEFAULT_ROOM_CODE = 'CLUB01';
+
+    $('sbUrl').value = localStorage.getItem('trpg_sb_url') || DEFAULT_SB_URL;
+    $('sbKey').value = localStorage.getItem('trpg_sb_key') || DEFAULT_SB_KEY;
+    $('roomCode').value = localStorage.getItem('trpg_room_code') || DEFAULT_ROOM_CODE;
     $('actorName').value = localStorage.getItem('trpg_actor') || '';
 
     $('actorName').addEventListener('input', (e) => {
       localStorage.setItem('trpg_actor', e.target.value);
     });
 
-    $('btnConnect').addEventListener('click', connectRoom);
-    $('btnToggleGm').addEventListener('click', toggleGmMode);
-    $('btnSaveScene').addEventListener('click', saveScene);
-    $('btnUploadMap').addEventListener('click', uploadMap);
-    $('btnAddChar').addEventListener('click', addCharacter);
+    function openModal(id) { $(id).classList.add('open'); }
+    function closeModal(id) { $(id).classList.remove('open'); }
+
+    $('btnOpenSettings').onclick = () => openModal('modalSettings');
+    $('btnOpenGm').onclick = () => openModal('modalGm');
+    $('btnOpenLogs').onclick = () => openModal('modalLogs');
+    $('btnConnect').onclick = connectRoom;
+    $('btnVerifyGm').onclick = verifyGm;
+    $('btnSaveScene').onclick = saveScene;
+    $('btnUploadMap').onclick = uploadMap;
+    $('btnAddChar').onclick = addCharacter;
+    $('btnMainRoll').onclick = () => rollFormula($('diceFormula').value);
+    $('diceDisplay').onclick = () => rollFormula($('diceFormula').value);
+
     $('mapSelect').addEventListener('change', async (e) => {
       if (!isGM || !currentRoom) return;
       const map = maps.find(m => m.id === e.target.value);
@@ -300,56 +546,41 @@
     function setGM(active) {
       isGM = active;
       document.body.classList.toggle('is-gm', active);
-      $('gmBadge').textContent = active ? 'GM 模式' : '玩家視角';
-      $('gmBadge').classList.toggle('gm', active);
-      $('btnToggleGm').textContent = active ? '離開 GM' : 'GM 模式';
+      $('btnOpenGm').classList.toggle('active-gm', active);
+      $('btnOpenGm').textContent = active ? 'GM（開啟）' : 'GM';
+      $('gmAuthBox').style.display = active ? 'none' : 'flex';
+      $('gmControlsBox').style.display = active ? 'flex' : 'none';
+      renderCharacters();
     }
 
-    async function toggleGmMode() {
-      if (isGM) {
-        setGM(false);
-        return;
-      }
-      if (!currentRoom) {
-        alert('請先連線到房間');
-        return;
-      }
-      const pin = prompt('請輸入 GM PIN：');
-      if (pin === null) return;
-      if (pin === currentRoom.gm_pin) {
+    function verifyGm() {
+      if (!currentRoom) return alert('請先連線到房間');
+      if ($('gmPinInput').value === currentRoom.gm_pin) {
         setGM(true);
+        $('gmPinInput').value = '';
       } else {
         alert('PIN 錯誤');
       }
     }
+    function logoutGm() { setGM(false); }
 
     async function connectRoom() {
       const url = $('sbUrl').value.trim();
       const key = $('sbKey').value.trim();
       const code = $('roomCode').value.trim().toUpperCase();
-      if (!url || !key || !code) {
-        alert('請填寫 URL、Key 與房號');
-        return;
-      }
+      if (!url || !key || !code) return alert('請填寫 URL、Key 與房號');
       localStorage.setItem('trpg_sb_url', url);
       localStorage.setItem('trpg_sb_key', key);
       localStorage.setItem('trpg_room_code', code);
 
       sb = window.supabase.createClient(url, key);
+      const { data: room, error } = await sb.from('rooms').select('*').eq('room_code', code).single();
+      if (error || !room) return alert('找不到房間：' + (error?.message || code));
 
-      const { data: room, error } = await sb
-        .from('rooms')
-        .select('*')
-        .eq('room_code', code)
-        .single();
-
-      if (error || !room) {
-        alert('找不到房間：' + (error?.message || code));
-        return;
-      }
       currentRoom = room;
       await refreshAll();
       subscribeRealtime();
+      closeModal('modalSettings');
     }
 
     async function refreshAll() {
@@ -358,7 +589,7 @@
         sb.from('rooms').select('*').eq('id', currentRoom.id).single(),
         sb.from('maps').select('*').eq('room_id', currentRoom.id).order('created_at', { ascending: false }),
         sb.from('characters').select('*').eq('room_id', currentRoom.id).order('sort_order').order('name'),
-        sb.from('logs').select('*').eq('room_id', currentRoom.id).order('created_at', { ascending: false }).limit(80)
+        sb.from('logs').select('*').eq('room_id', currentRoom.id).order('created_at', { ascending: false }).limit(60)
       ]);
       if (roomRes.data) currentRoom = roomRes.data;
       maps = mapRes.data || [];
@@ -392,13 +623,15 @@
         })
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'logs', filter: `room_id=eq.${rid}` }, (p) => {
           logs.unshift(p.new);
-          logs = logs.slice(0, 80);
+          logs = logs.slice(0, 60);
           renderLogs();
+          if (p.new.type === 'dice' && p.new.detail?.total !== undefined) {
+            $('diceValue').textContent = p.new.detail.total;
+            $('diceSub').textContent = p.new.detail.formula;
+          }
         })
         .subscribe((status) => {
-          const badge = $('rtStatus');
-          badge.textContent = status === 'SUBSCRIBED' ? '即時同步中' : status;
-          badge.classList.toggle('live', status === 'SUBSCRIBED');
+          $('statusDot').classList.toggle('live', status === 'SUBSCRIBED');
         });
     }
 
@@ -416,10 +649,9 @@
 
     function renderRoom() {
       if (!currentRoom) return;
-      $('roomTitle').textContent = `${currentRoom.name} (${currentRoom.room_code})`;
-      $('sceneNote').textContent = currentRoom.scene_note || '（無情境說明）';
+      $('roomTitle').textContent = `${currentRoom.name}`;
+      $('sceneCaption').textContent = currentRoom.scene_note || '';
       $('sceneInput').value = currentRoom.scene_note || '';
-
       if (currentRoom.current_map_url) {
         $('mapImg').src = currentRoom.current_map_url;
         $('mapImg').style.display = 'block';
@@ -428,10 +660,51 @@
         $('mapImg').style.display = 'none';
         $('mapEmpty').style.display = 'block';
       }
-
       $('mapSelect').innerHTML = maps.map(m =>
         `<option value="${m.id}" ${m.image_url === currentRoom.current_map_url ? 'selected' : ''}>${escapeHtml(m.title)}</option>`
       ).join('');
+    }
+
+    function renderCharacters() {
+      const left = [];
+      const right = [];
+      characters.forEach((c, idx) => (idx % 2 === 0 ? left : right).push(c));
+      $('leftCol').innerHTML = left.map(charCardHtml).join('');
+      $('rightCol').innerHTML = right.map(charCardHtml).join('');
+    }
+
+    function charCardHtml(c) {
+      const stats = c.stats || {};
+      const statRows = Object.entries(stats).map(([k, v]) => {
+        const isNum = typeof v === 'number';
+        return `
+          <div class="stat-line">
+            <span>${escapeHtml(k)}</span>
+            <div class="stat-ctrl">
+              ${isNum && isGM ? `<button onclick="adjustStat('${c.id}','${escapeAttr(k)}',-1)">-</button>` : ''}
+              <strong>${escapeHtml(String(v))}</strong>
+              ${isNum && isGM ? `<button onclick="adjustStat('${c.id}','${escapeAttr(k)}',1)">+</button>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+
+      const avatarContent = c.avatar_url
+        ? `<img src="${c.avatar_url}" alt="${escapeHtml(c.name)}" />`
+        : `<span class="char-avatar-placeholder">人</span>`;
+
+      return `
+        <div class="char-card ${c.is_active ? '' : 'inactive'}" data-char-id="${c.id}">
+          <div class="char-avatar-box">
+            ${avatarContent}
+            <div class="char-name-tag">${escapeHtml(c.name)}</div>
+          </div>
+          <div class="char-stats">${statRows}</div>
+          <div class="gm-card-tools">
+            <button onclick="addStatField('${c.id}')">+欄</button>
+            <button onclick="toggleActive('${c.id}')">${c.is_active ? '隱' : '顯'}</button>
+            <button onclick="deleteCharacter('${c.id}')">刪</button>
+          </div>
+        </div>`;
     }
 
     async function saveScene() {
@@ -444,19 +717,15 @@
     async function uploadMap() {
       if (!isGM || !currentRoom) return;
       const file = $('mapFileInput').files[0];
-      if (!file) return alert('請先選擇圖片');
+      if (!file) return alert('請選擇圖片');
       const title = $('mapTitleInput').value.trim() || file.name;
       const ext = file.name.split('.').pop() || 'png';
       const path = `${currentRoom.id}/maps/${Date.now()}.${ext}`;
-
-      const { error: upErr } = await sb.storage.from('trpg-assets').upload(path, file, { upsert: false });
-      if (upErr) return alert('上傳失敗：' + upErr.message);
-
+      const { error } = await sb.storage.from('trpg-assets').upload(path, file);
+      if (error) return alert('上傳失敗：' + error.message);
       const { data: pub } = sb.storage.from('trpg-assets').getPublicUrl(path);
-      const url = pub.publicUrl;
-
-      await sb.from('maps').insert({ room_id: currentRoom.id, title, image_url: url });
-      await sb.from('rooms').update({ current_map_url: url, updated_at: new Date().toISOString() }).eq('id', currentRoom.id);
+      await sb.from('maps').insert({ room_id: currentRoom.id, title, image_url: pub.publicUrl });
+      await sb.from('rooms').update({ current_map_url: pub.publicUrl, updated_at: new Date().toISOString() }).eq('id', currentRoom.id);
       await addLog('GM', 'map', `上傳並切換地圖「${title}」`);
       $('mapFileInput').value = '';
       $('mapTitleInput').value = '';
@@ -490,18 +759,17 @@
       const char = characters.find(c => c.id === charId);
       if (!char) return;
       const stats = { ...(char.stats || {}) };
-      const curr = Number(stats[key] ?? 0);
-      const next = curr + delta;
+      const next = Number(stats[key] ?? 0) + delta;
       stats[key] = next;
       await sb.from('characters').update({ stats, updated_at: new Date().toISOString() }).eq('id', charId);
-      await addLog('GM', 'stat', `${char.name} 的 ${key} ${delta >= 0 ? '+' : ''}${delta} → ${next}`);
+      await addLog('GM', 'stat', `${char.name} ${key} ${delta >= 0 ? '+' : ''}${delta} → ${next}`);
     }
 
     async function addStatField(charId) {
       if (!isGM) return;
       const char = characters.find(c => c.id === charId);
       if (!char) return;
-      const key = prompt('新增數值欄位名稱（例如 SAN、MP、好感度）：');
+      const key = prompt('新增欄位名稱：');
       if (!key) return;
       const valRaw = prompt('初始數值：', '50');
       if (valRaw === null) return;
@@ -520,51 +788,18 @@
     async function deleteCharacter(charId) {
       if (!isGM) return;
       const char = characters.find(c => c.id === charId);
-      if (!char || !confirm(`確定刪除角色「${char.name}」？`)) return;
+      if (!char || !confirm(`刪除「${char.name}」？`)) return;
       await sb.from('characters').delete().eq('id', charId);
       await addLog('GM', 'stat', `移除角色「${char.name}」`);
     }
 
-    function renderCharacters() {
-      const grid = $('charGrid');
-      grid.innerHTML = characters.map(c => {
-        const stats = c.stats || {};
-        const statRows = Object.entries(stats).map(([k, v]) => {
-          const isNum = typeof v === 'number';
-          return `
-            <div class="stat-row">
-              <span>${escapeHtml(k)}</span>
-              <div class="stat-controls">
-                ${isNum && isGM ? `<button onclick="adjustStat('${c.id}','${escapeAttr(k)}',-1)">-1</button>` : ''}
-                <strong>${escapeHtml(String(v))}</strong>
-                ${isNum && isGM ? `<button onclick="adjustStat('${c.id}','${escapeAttr(k)}',1)">+1</button>` : ''}
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        return `
-          <div class="char-card ${c.is_active ? '' : 'inactive'}" data-char-id="${c.id}">
-            <div class="char-top">
-              <img src="${c.avatar_url || 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2242%22 height=%2242%22/>'}" alt="" />
-              <div>
-                <div><strong>${escapeHtml(c.name)}</strong></div>
-                <div class="muted">${c.is_active ? '在場' : '離場/隱藏'}</div>
-              </div>
-            </div>
-            <div class="stats-list">${statRows}</div>
-            <div class="gm-only row-gap">
-              <button onclick="addStatField('${c.id}')">+欄位</button>
-              <button onclick="toggleActive('${c.id}')">${c.is_active ? '隱藏' : '顯示'}</button>
-              <button class="danger" onclick="deleteCharacter('${c.id}')">刪除</button>
-            </div>
-          </div>
-        `;
-      }).join('');
+    function setAndRoll(f) {
+      $('diceFormula').value = f;
+      rollFormula(f);
     }
 
     async function rollFormula(formula) {
-      if (!currentRoom) return alert('請先連線到房間');
+      if (!currentRoom) return openModal('modalSettings');
       const actor = $('actorName').value.trim() || (isGM ? 'GM' : '團員');
       const match = formula.trim().toLowerCase().match(/^(\d+)d(\d+)([+-]\d+)?$/);
       if (!match) return alert('格式範例：1d100、1d20、2d6+3');
@@ -574,27 +809,26 @@
       const rolls = Array.from({ length: count }, () => Math.floor(Math.random() * sides) + 1);
       const total = rolls.reduce((a, b) => a + b, 0) + mod;
       const modText = mod ? (mod > 0 ? `+${mod}` : `${mod}`) : '';
-      const msg = `擲出 ${formula} → [${rolls.join(', ')}]${modText} = ${total}`;
+      const msg = `${formula} → [${rolls.join(', ')}]${modText} = ${total}`;
+      $('diceValue').textContent = total;
+      $('diceSub').textContent = formula;
       await addLog(actor, 'dice', msg, { formula, rolls, mod, total });
     }
 
     async function addLog(actorName, type, message, detail = null) {
-      await sb.from('logs').insert({
-        room_id: currentRoom.id,
-        actor_name: actorName,
-        type,
-        message,
-        detail
-      });
+      await sb.from('logs').insert({ room_id: currentRoom.id, actor_name: actorName, type, message, detail });
     }
 
     function renderLogs() {
-      $('logs').innerHTML = logs.map(l => `
-        <div class="log-item ${l.type}">
-          <div><strong>${escapeHtml(l.actor_name)}</strong> <span class="muted">${new Date(l.created_at).toLocaleTimeString()}</span></div>
+      if (logs[0]) {
+        $('lastLog').textContent = `${logs[0].actor_name}：${logs[0].message}`;
+      }
+      $('logList').innerHTML = logs.map(l => `
+        <div class="log-row">
+          <strong>${escapeHtml(l.actor_name)}</strong>
+          <span style="color:#6e665e;font-size:11px"> ${new Date(l.created_at).toLocaleTimeString()}</span>
           <div>${escapeHtml(l.message)}</div>
-        </div>
-      `).join('');
+        </div>`).join('');
     }
 
     function escapeHtml(s) {
