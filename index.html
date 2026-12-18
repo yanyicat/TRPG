@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ACGN TRPG </title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #111318;
+      --panel: #191d24;
+      --panel-2: #222832;
+      --line: #2f3746;
+      --text: #eef2f7;
+      --muted: #9aa6b8;
+      --accent: #6ea8fe;
+      --ok: #4fd1a5;
+      --warn: #f4b95f;
+      --danger: #f07178;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+    }
+    .bar-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    input, button, select, textarea {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: #264573; border-color: var(--accent); }
+    button.danger { background: #5a262c; border-color: var(--danger); }
+    .badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      color: var(--muted);
+    }
+    .badge.live { color: var(--ok); border-color: var(--ok); }
+    .badge.gm { color: var(--warn); border-color: var(--warn); }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 12px;
+      padding: 12px;
+    }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .map-box {
+      position: relative;
+      background: #0c0e12;
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      min-height: 320px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .map-box img {
+      max-width: 100%;
+      max-height: 62vh;
+      object-fit: contain;
+      display: block;
+    }
+    .scene-note {
+      padding: 10px 12px;
+      background: var(--panel-2);
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .char-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 8px;
+    }
+    .char-card {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.2s;
+    }
+    .char-card.flash { border-color: var(--ok); }
+    .char-card.inactive { opacity: 0.55; }
+    .char-top {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .char-top img {
+      width: 42px;
+      height: 42px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .stats-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      background: var(--panel);
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    .stat-controls {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+    .stat-controls button { padding: 2px 6px; font-size: 12px; }
+    .logs {
+      max-height: 280px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+    }
+    .log-item {
+      padding: 7px 9px;
+      border-radius: 6px;
+      background: var(--panel-2);
+      border-left: 3px solid var(--line);
+    }
+    .log-item.dice { border-left-color: var(--accent); }
+    .log-item.stat { border-left-color: var(--ok); }
+    .log-item.map { border-left-color: var(--warn); }
+    .muted { color: var(--muted); font-size: 12px; }
+    .gm-only { display: none; }
+    body.is-gm .gm-only { display: flex; }
+    body.is-gm .gm-only-block { display: block; }
+    .gm-only-block { display: none; }
+    .row-gap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="bar-group">
+      <strong>TRPG 桌</strong>
+      <input id="sbUrl" placeholder="Supabase Project URL" style="width:210px" />
+      <input id="sbKey" placeholder="Publishable / anon key" style="width:190px" />
+      <input id="roomCode" value="CLUB01" placeholder="房號" style="width:90px" />
+      <button class="primary" id="btnConnect">連線</button>
+      <span id="rtStatus" class="badge">未連線</span>
+    </div>
+    <div class="bar-group">
+      <span id="gmBadge" class="badge">玩家視角</span>
+      <button id="btnToggleGm">GM 模式</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="row-gap" style="justify-content:space-between">
+        <strong id="roomTitle">尚未連線</strong>
+        <select id="mapSelect" style="max-width:220px"></select>
+      </div>
+
+      <div class="map-box">
+        <img id="mapImg" alt="目前地圖" style="display:none" />
+        <span id="mapEmpty" class="muted">尚無地圖</span>
+      </div>
+
+      <div id="sceneNote" class="scene-note">等待連線...</div>
+
+      <div class="gm-only row-gap">
+        <input id="sceneInput" placeholder="更新當下情境文字" style="flex:1" />
+        <button id="btnSaveScene" class="primary">更新情境</button>
+      </div>
+
+      <div class="gm-only row-gap">
+        <input id="mapTitleInput" placeholder="地圖名稱" style="width:150px" />
+        <input id="mapFileInput" type="file" accept="image/*" />
+        <button id="btnUploadMap" class="primary">上傳地圖</button>
+      </div>
+    </section>
+
+    <div class="right-col">
+      <section class="card">
+        <div class="row-gap" style="justify-content:space-between">
+          <strong>角色與數值</strong>
+          <div class="gm-only row-gap">
+            <input id="newCharName" placeholder="角色名稱" style="width:110px" />
+            <input id="newCharStats" placeholder='數值 如 HP:100,SAN:60' style="width:170px" />
+            <button id="btnAddChar" class="primary">新增角色</button>
+          </div>
+        </div>
+        <div id="charGrid" class="char-grid"></div>
+      </section>
+
+      <section class="card">
+        <div class="row-gap">
+          <input id="actorName" placeholder="你的名字 / 角色名" style="width:140px" />
+          <button onclick="rollFormula('1d100')">1d100</button>
+          <button onclick="rollFormula('1d20')">1d20</button>
+          <button onclick="rollFormula('1d6')">1d6</button>
+          <input id="diceFormula" value="2d6+3" style="width:95px" />
+          <button class="primary" onclick="rollFormula(document.getElementById('diceFormula').value)">擲骰</button>
+        </div>
+        <div id="logs" class="logs"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    let sb = null;
+    let channel = null;
+    let currentRoom = null;
+    let maps = [];
+    let characters = [];
+    let logs = [];
+    let isGM = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    // 載入本機暫存的連線設定
+    $('sbUrl').value = localStorage.getItem('trpg_sb_url') || 'https://kmdfmctnayvruupnmzro.supabase.co';
+    $('sbKey').value = localStorage.getItem('trpg_sb_key') || 'sb_publishable__AasZ6PbDxfsaWZwxwHZVA_uynqw-GT';
+    $('roomCode').value = localStorage.getItem('trpg_room_code') || 'CLUB01';
+    $('actorName').value = localStorage.getItem('trpg_actor') || '';
+
+    $('actorName').addEventListener('input', (e) => {
+      localStorage.setItem('trpg_actor', e.target.value);
+    });
+
+    $('btnConnect').addEventListener('click', connectRoom);
+    $('btnToggleGm').addEventListener('click', toggleGmMode);
+    $('btnSaveScene').addEventListener('click', saveScene);
+    $('btnUploadMap').addEventListener('click', uploadMap);
+    $('btnAddChar').addEventListener('click', addCharacter);
+    $('mapSelect').addEventListener('change', async (e) => {
+      if (!isGM || !currentRoom) return;
+      const map = maps.find(m => m.id === e.target.value);
+      if (!map) return;
+      await sb.from('rooms').update({ current_map_url: map.image_url, updated_at: new Date().toISOString() }).eq('id', currentRoom.id);
+      await addLog('GM', 'map', `切換地圖為「${map.title}」`);
+    });
+
+    function setGM(active) {
+      isGM = active;
+      document.body.classList.toggle('is-gm', active);
+      $('gmBadge').textContent = active ? 'GM 模式' : '玩家視角';
+      $('gmBadge').classList.toggle('gm', active);
+      $('btnToggleGm').textContent = active ? '離開 GM' : 'GM 模式';
+    }
+
+    async function toggleGmMode() {
+      if (isGM) {
+        setGM(false);
+        return;
+      }
+      if (!currentRoom) {
+        alert('請先連線到房間');
+        return;
+      }
+      const pin = prompt('請輸入 GM PIN：');
+      if (pin === null) return;
+      if (pin === currentRoom.gm_pin) {
+        setGM(true);
+      } else {
+        alert('PIN 錯誤');
+      }
+    }
+
+    async function connectRoom() {
+      const url = $('sbUrl').value.trim();
+      const key = $('sbKey').value.trim();
+      const code = $('roomCode').value.trim().toUpperCase();
+      if (!url || !key || !code) {
+        alert('請填寫 URL、Key 與房號');
+        return;
+      }
+      localStorage.setItem('trpg_sb_url', url);
+      localStorage.setItem('trpg_sb_key', key);
+      localStorage.setItem('trpg_room_code', code);
+
+      sb = window.supabase.createClient(url, key);
+
+      const { data: room, error } = await sb
+        .from('rooms')
+        .select('*')
+        .eq('room_code', code)
+        .single();
+
+      if (error || !room) {
+        alert('找不到房間：' + (error?.message || code));
+        return;
+      }
+      currentRoom = room;
+      await refreshAll();
+      subscribeRealtime();
+    }
+
+    async function refreshAll() {
+      if (!currentRoom) return;
+      const [roomRes, mapRes, charRes, logRes] = await Promise.all([
+        sb.from('rooms').select('*').eq('id', currentRoom.id).single(),
+        sb.from('maps').select('*').eq('room_id', currentRoom.id).order('created_at', { ascending: false }),
+        sb.from('characters').select('*').eq('room_id', currentRoom.id).order('sort_order').order('name'),
+        sb.from('logs').select('*').eq('room_id', currentRoom.id).order('created_at', { ascending: false }).limit(80)
+      ]);
+      if (roomRes.data) currentRoom = roomRes.data;
+      maps = mapRes.data || [];
+      characters = charRes.data || [];
+      logs = logRes.data || [];
+      renderRoom();
+      renderCharacters();
+      renderLogs();
+    }
+
+    function subscribeRealtime() {
+      if (channel) sb.removeChannel(channel);
+      const rid = currentRoom.id;
+      channel = sb
+        .channel('room-' + rid)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: `id=eq.${rid}` }, (p) => {
+          currentRoom = p.new;
+          renderRoom();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'maps', filter: `room_id=eq.${rid}` }, refreshMaps)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'characters', filter: `room_id=eq.${rid}` }, async (p) => {
+          const prevIds = new Set(characters.map(c => c.id));
+          await refreshCharacters();
+          if (p.new?.id && prevIds.has(p.new.id)) {
+            const el = document.querySelector(`[data-char-id="${p.new.id}"]`);
+            if (el) {
+              el.classList.add('flash');
+              setTimeout(() => el.classList.remove('flash'), 900);
+            }
+          }
+        })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'logs', filter: `room_id=eq.${rid}` }, (p) => {
+          logs.unshift(p.new);
+          logs = logs.slice(0, 80);
+          renderLogs();
+        })
+        .subscribe((status) => {
+          const badge = $('rtStatus');
+          badge.textContent = status === 'SUBSCRIBED' ? '即時同步中' : status;
+          badge.classList.toggle('live', status === 'SUBSCRIBED');
+        });
+    }
+
+    async function refreshMaps() {
+      const { data } = await sb.from('maps').select('*').eq('room_id', currentRoom.id).order('created_at', { ascending: false });
+      maps = data || [];
+      renderRoom();
+    }
+
+    async function refreshCharacters() {
+      const { data } = await sb.from('characters').select('*').eq('room_id', currentRoom.id).order('sort_order').order('name');
+      characters = data || [];
+      renderCharacters();
+    }
+
+    function renderRoom() {
+      if (!currentRoom) return;
+      $('roomTitle').textContent = `${currentRoom.name} (${currentRoom.room_code})`;
+      $('sceneNote').textContent = currentRoom.scene_note || '（無情境說明）';
+      $('sceneInput').value = currentRoom.scene_note || '';
+
+      if (currentRoom.current_map_url) {
+        $('mapImg').src = currentRoom.current_map_url;
+        $('mapImg').style.display = 'block';
+        $('mapEmpty').style.display = 'none';
+      } else {
+        $('mapImg').style.display = 'none';
+        $('mapEmpty').style.display = 'block';
+      }
+
+      $('mapSelect').innerHTML = maps.map(m =>
+        `<option value="${m.id}" ${m.image_url === currentRoom.current_map_url ? 'selected' : ''}>${escapeHtml(m.title)}</option>`
+      ).join('');
+    }
+
+    async function saveScene() {
+      if (!isGM || !currentRoom) return;
+      const note = $('sceneInput').value;
+      await sb.from('rooms').update({ scene_note: note, updated_at: new Date().toISOString() }).eq('id', currentRoom.id);
+      await addLog('GM', 'system', `更新情境：${note}`);
+    }
+
+    async function uploadMap() {
+      if (!isGM || !currentRoom) return;
+      const file = $('mapFileInput').files[0];
+      if (!file) return alert('請先選擇圖片');
+      const title = $('mapTitleInput').value.trim() || file.name;
+      const ext = file.name.split('.').pop() || 'png';
+      const path = `${currentRoom.id}/maps/${Date.now()}.${ext}`;
+
+      const { error: upErr } = await sb.storage.from('trpg-assets').upload(path, file, { upsert: false });
+      if (upErr) return alert('上傳失敗：' + upErr.message);
+
+      const { data: pub } = sb.storage.from('trpg-assets').getPublicUrl(path);
+      const url = pub.publicUrl;
+
+      await sb.from('maps').insert({ room_id: currentRoom.id, title, image_url: url });
+      await sb.from('rooms').update({ current_map_url: url, updated_at: new Date().toISOString() }).eq('id', currentRoom.id);
+      await addLog('GM', 'map', `上傳並切換地圖「${title}」`);
+      $('mapFileInput').value = '';
+      $('mapTitleInput').value = '';
+    }
+
+    function parseStatsInput(raw) {
+      const stats = {};
+      raw.split(',').forEach(part => {
+        const [k, v] = part.split(':').map(s => s?.trim());
+        if (k && v !== undefined) {
+          const num = Number(v);
+          stats[k] = Number.isNaN(num) ? v : num;
+        }
+      });
+      return Object.keys(stats).length ? stats : { HP: 100 };
+    }
+
+    async function addCharacter() {
+      if (!isGM || !currentRoom) return;
+      const name = $('newCharName').value.trim();
+      if (!name) return alert('請輸入角色名稱');
+      const stats = parseStatsInput($('newCharStats').value || 'HP:100');
+      await sb.from('characters').insert({ room_id: currentRoom.id, name, stats, is_active: true });
+      await addLog('GM', 'stat', `新增角色「${name}」`);
+      $('newCharName').value = '';
+      $('newCharStats').value = '';
+    }
+
+    async function adjustStat(charId, key, delta) {
+      if (!isGM) return;
+      const char = characters.find(c => c.id === charId);
+      if (!char) return;
+      const stats = { ...(char.stats || {}) };
+      const curr = Number(stats[key] ?? 0);
+      const next = curr + delta;
+      stats[key] = next;
+      await sb.from('characters').update({ stats, updated_at: new Date().toISOString() }).eq('id', charId);
+      await addLog('GM', 'stat', `${char.name} 的 ${key} ${delta >= 0 ? '+' : ''}${delta} → ${next}`);
+    }
+
+    async function addStatField(charId) {
+      if (!isGM) return;
+      const char = characters.find(c => c.id === charId);
+      if (!char) return;
+      const key = prompt('新增數值欄位名稱（例如 SAN、MP、好感度）：');
+      if (!key) return;
+      const valRaw = prompt('初始數值：', '50');
+      if (valRaw === null) return;
+      const num = Number(valRaw);
+      const stats = { ...(char.stats || {}), [key.trim()]: Number.isNaN(num) ? valRaw : num };
+      await sb.from('characters').update({ stats, updated_at: new Date().toISOString() }).eq('id', charId);
+    }
+
+    async function toggleActive(charId) {
+      if (!isGM) return;
+      const char = characters.find(c => c.id === charId);
+      if (!char) return;
+      await sb.from('characters').update({ is_active: !char.is_active }).eq('id', charId);
+    }
+
+    async function deleteCharacter(charId) {
+      if (!isGM) return;
+      const char = characters.find(c => c.id === charId);
+      if (!char || !confirm(`確定刪除角色「${char.name}」？`)) return;
+      await sb.from('characters').delete().eq('id', charId);
+      await addLog('GM', 'stat', `移除角色「${char.name}」`);
+    }
+
+    function renderCharacters() {
+      const grid = $('charGrid');
+      grid.innerHTML = characters.map(c => {
+        const stats = c.stats || {};
+        const statRows = Object.entries(stats).map(([k, v]) => {
+          const isNum = typeof v === 'number';
+          return `
+            <div class="stat-row">
+              <span>${escapeHtml(k)}</span>
+              <div class="stat-controls">
+                ${isNum && isGM ? `<button onclick="adjustStat('${c.id}','${escapeAttr(k)}',-1)">-1</button>` : ''}
+                <strong>${escapeHtml(String(v))}</strong>
+                ${isNum && isGM ? `<button onclick="adjustStat('${c.id}','${escapeAttr(k)}',1)">+1</button>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="char-card ${c.is_active ? '' : 'inactive'}" data-char-id="${c.id}">
+            <div class="char-top">
+              <img src="${c.avatar_url || 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2242%22 height=%2242%22/>'}" alt="" />
+              <div>
+                <div><strong>${escapeHtml(c.name)}</strong></div>
+                <div class="muted">${c.is_active ? '在場' : '離場/隱藏'}</div>
+              </div>
+            </div>
+            <div class="stats-list">${statRows}</div>
+            <div class="gm-only row-gap">
+              <button onclick="addStatField('${c.id}')">+欄位</button>
+              <button onclick="toggleActive('${c.id}')">${c.is_active ? '隱藏' : '顯示'}</button>
+              <button class="danger" onclick="deleteCharacter('${c.id}')">刪除</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function rollFormula(formula) {
+      if (!currentRoom) return alert('請先連線到房間');
+      const actor = $('actorName').value.trim() || (isGM ? 'GM' : '團員');
+      const match = formula.trim().toLowerCase().match(/^(\d+)d(\d+)([+-]\d+)?$/);
+      if (!match) return alert('格式範例：1d100、1d20、2d6+3');
+      const count = Math.min(Number(match[1]), 50);
+      const sides = Math.min(Number(match[2]), 1000);
+      const mod = Number(match[3] || 0);
+      const rolls = Array.from({ length: count }, () => Math.floor(Math.random() * sides) + 1);
+      const total = rolls.reduce((a, b) => a + b, 0) + mod;
+      const modText = mod ? (mod > 0 ? `+${mod}` : `${mod}`) : '';
+      const msg = `擲出 ${formula} → [${rolls.join(', ')}]${modText} = ${total}`;
+      await addLog(actor, 'dice', msg, { formula, rolls, mod, total });
+    }
+
+    async function addLog(actorName, type, message, detail = null) {
+      await sb.from('logs').insert({
+        room_id: currentRoom.id,
+        actor_name: actorName,
+        type,
+        message,
+        detail
+      });
+    }
+
+    function renderLogs() {
+      $('logs').innerHTML = logs.map(l => `
+        <div class="log-item ${l.type}">
+          <div><strong>${escapeHtml(l.actor_name)}</strong> <span class="muted">${new Date(l.created_at).toLocaleTimeString()}</span></div>
+          <div>${escapeHtml(l.message)}</div>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+    function escapeAttr(s) {
+      return String(s).replace(/'/g, "\\'");
+    }
+  </script>
+</body>
+</html>
