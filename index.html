@@ -572,7 +572,7 @@ const DEFAULT_ROOM_CODE = 'CLUB01';
       localStorage.setItem('trpg_sb_url', url);
       localStorage.setItem('trpg_sb_key', key);
       localStorage.setItem('trpg_room_code', code);
-
+      
       sb = window.supabase.createClient(url, key);
       const { data: room, error } = await sb.from('rooms').select('*').eq('room_code', code).single();
       if (error || !room) return alert('找不到房間：' + (error?.message || code));
@@ -837,6 +837,9 @@ const DEFAULT_ROOM_CODE = 'CLUB01';
     function escapeAttr(s) {
       return String(s).replace(/'/g, "\\'");
     }
+    if ($('sbUrl').value && $('sbKey').value && $('roomCode').value) {
+  connectRoom();
+
   </script>
 </body>
 </html>
