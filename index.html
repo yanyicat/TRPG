@@ -1098,11 +1098,11 @@
       $('diceSub').textContent = formula;
       if (withTone && String(formula || '').toLowerCase().includes('d100')) {
         if (total >= 1 && total <= 5) {
-          box.classList.add('crit');
-          $('diceBadge').textContent = '大成功';
-        } else if (total >= 96) {
           box.classList.add('fumble');
           $('diceBadge').textContent = '大失敗';
+        } else if (total >= 96) {
+          box.classList.add('crit');
+          $('diceBadge').textContent = '大成功';
         }
       }
     }
