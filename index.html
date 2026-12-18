@@ -362,11 +362,11 @@
   <div id="modalAuth" class="modal-backdrop">
     <div class="modal">
       <div class="modal-head">
-        <span>社員帳號（永久記住，可登出）</span>
+        <span>社員帳號</span>
         <button onclick="closeModal('modalAuth')">關閉</button>
       </div>
       <div class="field">
-        <label>帳號（簡單幾位數或學號／代號，例如 1042）</label>
+        <label>帳號</label>
         <input id="authCodeInput" placeholder="輸入帳號" autocomplete="username" />
       </div>
       <div class="field">
@@ -374,14 +374,14 @@
         <input id="authPasswordInput" type="password" placeholder="輸入密碼" autocomplete="current-password" />
       </div>
       <div class="field" id="registerNameField">
-        <label>顯示暱稱（首次註冊用）</label>
-        <input id="authDisplayNameInput" placeholder="例如：小晴" />
+        <label>暱稱（DC）</label>
+        <input id="authDisplayNameInput" placeholder="需幹部能辨識身分" />
       </div>
       <div class="row">
         <button class="primary" id="btnLoginAccount" style="flex:1">登入</button>
         <button id="btnRegisterAccount" style="flex:1">註冊新帳號</button>
       </div>
-      <div class="notice-inline">登入後只能修改自己名下角色卡的「描述」與「頭貼」；數值、上下場與刪帳號由 GM 掌控。</div>
+      <div class="notice-inline">登入後創建角色。</div>
     </div>
   </div>
 
@@ -398,7 +398,7 @@
       </div>
       <div class="field">
         <label>初始數值（逗號分隔）</label>
-        <input id="playerCharStats" placeholder="HP:100,AC:16,SAN:60" />
+        <input id="playerCharStats" placeholder="HP:100,AC:16" />
       </div>
       <div class="field">
         <label>外貌／角色描述</label>
@@ -435,7 +435,7 @@
           <div id="pendingPool" style="display:flex; flex-direction:column; gap:6px;"></div>
         </div>
         <div class="field">
-          <label>社員帳號管理（可新增或刪除帳號，防非社團成員）</label>
+          <label>社員帳號管理</label>
           <div class="row">
             <input id="gmNewAcctCode" placeholder="帳號" style="width:90px" />
             <input id="gmNewAcctName" placeholder="暱稱" style="width:90px" />
