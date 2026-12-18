@@ -233,6 +233,30 @@
       border-radius: 3px;
       line-height: 1.45;
     }
+    .char-bio {
+      display: none;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--ink);
+      background: var(--paper-2);
+      border: 1px solid #cbbba6;
+      border-radius: 4px;
+      padding: 6px 7px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .char-card.expanded .char-bio { display: block; }
+    .pool-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border: 1px solid #cbbba6;
+      border-radius: 4px;
+      background: #fffaf2;
+      font-size: 12.5px;
+    }
     .char-card-actions {
       display: flex;
       gap: 4px;
@@ -493,6 +517,7 @@
       <span id="roomTitle">ACGN TRPG</span>
     </div>
     <div class="header-right">
+      <button id="btnOpenCreateChar">創角</button>
       <button id="btnOpenLogs">紀錄</button>
       <button id="btnOpenGm">GM</button>
     </div>
@@ -539,6 +564,33 @@
     </div>
   </main>
 
+  <!-- 玩家創角彈窗 -->
+  <div id="modalCreateChar" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span>創立角色（送出後由 GM 選取上場）</span>
+        <button onclick="closeModal('modalCreateChar')">關閉</button>
+      </div>
+      <div class="field">
+        <label>角色名稱</label>
+        <input id="playerCharName" placeholder="例如：艾琳" />
+      </div>
+      <div class="field">
+        <label>初始數值（逗號分隔）</label>
+        <input id="playerCharStats" placeholder="HP:100,AC:16,SAN:60" />
+      </div>
+      <div class="field">
+        <label>外貌／角色描述</label>
+        <textarea id="playerCharBio" rows="3" placeholder="身高、髮色、服裝特徵、個性或背景設定..."></textarea>
+      </div>
+      <div class="field">
+        <label>頭像／立繪（可選）</label>
+        <input id="playerCharAvatar" type="file" accept="image/*" />
+      </div>
+      <button class="primary" id="btnSubmitPlayerChar">送出角色卡</button>
+    </div>
+  </div>
+
   <div id="modalGm" class="modal-backdrop">
     <div class="modal">
       <div class="modal-head">
@@ -556,6 +608,10 @@
       </div>
 
       <div id="gmControlsBox" style="display:none; flex-direction:column; gap:12px;">
+        <div class="field">
+          <label>待選角色池（玩家已創立，點「上場」加入遊戲）</label>
+          <div id="pendingPool" style="display:flex; flex-direction:column; gap:6px;"></div>
+        </div>
         <div class="field">
           <label>切換現有地圖</label>
           <select id="mapSelect"></select>
@@ -632,7 +688,7 @@
   </div>
 
   <script>
-    const DEFAULT_SB_URL = 'https://kmdfmctnayvruupnmzro.supabase.co/rest';
+    const DEFAULT_SB_URL = 'https://kmdfmctnayvruupnmzro.supabase.co';
     const DEFAULT_SB_KEY = 'sb_publishable__AasZ6PbDxfsaWZwxwHZVA_uynqw-GT';
     const DEFAULT_ROOM_CODE = 'CLUB01';
     const FALLBACK_GM_PIN = '';
@@ -647,6 +703,8 @@
     let isConnecting = false;
     let pendingAvatarCharId = null;
     let rollAnimTimer = null;
+    let pollTimer = null;
+    const expandedIds = new Set();
 
     const $ = (id) => document.getElementById(id);
 
@@ -684,6 +742,7 @@
         $('roomCode').value = localStorage.getItem('trpg_room_code') || DEFAULT_ROOM_CODE;
       }
       renderCharacters();
+      renderPendingPool();
     }
 
     function verifyGm() {
@@ -750,6 +809,7 @@
         $('gmHintText').textContent = '';
         await refreshAll();
         subscribeRealtime();
+        startPollingFallback();
         if (fromGmPanel) closeModal('modalGm');
       } catch (err) {
         const msg = `連線失敗：${err.message || err}`;
@@ -761,6 +821,14 @@
         isConnecting = false;
         $('btnConnect').disabled = false;
       }
+    }
+
+    function startPollingFallback() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(async () => {
+        if (!currentRoom || !sb) return;
+        await Promise.all([refreshLogs(), refreshCharacters()]);
+      }, 4500);
     }
 
     async function refreshAll() {
@@ -777,9 +845,10 @@
       logs = logRes.data || [];
       renderRoom();
       renderCharacters();
+      renderPendingPool();
       renderLogs();
       const latestDice = logs.find(l => l.type === 'dice' && l.detail?.total !== undefined);
-      if (latestDice) applyDiceResult(latestDice.detail.total, latestDice.detail.formula, false);
+      if (latestDice) applyDiceResult(latestDice.detail.total, latestDice.detail.formula, false, latestDice.detail);
     }
 
     function subscribeRealtime() {
@@ -804,11 +873,12 @@
           }
         })
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'logs', filter: `room_id=eq.${rid}` }, (p) => {
+          if (logs.some(x => x.id === p.new.id)) return;
           logs.unshift(p.new);
           logs = logs.slice(0, 60);
           renderLogs();
           if (p.new.type === 'dice' && p.new.detail?.total !== undefined) {
-            animateDiceTo(p.new.detail.total, p.new.detail.formula);
+            animateDiceTo(p.new.detail.total, p.new.detail.formula, p.new.detail);
           }
         })
         .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'logs', filter: `room_id=eq.${rid}` }, refreshLogs)
@@ -829,12 +899,18 @@
       const { data } = await sb.from('characters').select('*').eq('room_id', currentRoom.id).order('sort_order').order('name');
       characters = data || [];
       renderCharacters();
+      renderPendingPool();
     }
 
     async function refreshLogs() {
       const { data } = await sb.from('logs').select('*').eq('room_id', currentRoom.id).order('created_at', { ascending: false }).limit(60);
-      logs = data || [];
+      if (!data) return;
+      const prevTopId = logs[0]?.id;
+      logs = data;
       renderLogs();
+      if (logs[0]?.id && logs[0].id !== prevTopId && logs[0].type === 'dice' && logs[0].detail?.total !== undefined) {
+        animateDiceTo(logs[0].detail.total, logs[0].detail.formula, logs[0].detail);
+      }
     }
 
     function renderRoom() {
@@ -856,11 +932,27 @@
     }
 
     function renderCharacters() {
+      const activeChars = characters.filter(c => c.is_active);
       const left = [];
       const right = [];
-      characters.forEach((c, idx) => (idx % 2 === 0 ? left : right).push(c));
+      activeChars.forEach((c, idx) => (idx % 2 === 0 ? left : right).push(c));
       $('leftCol').innerHTML = left.map(charCardHtml).join('');
       $('rightCol').innerHTML = right.map(charCardHtml).join('');
+    }
+
+    function renderPendingPool() {
+      if (!isGM) return;
+      const pool = characters.filter(c => !c.is_active);
+      $('pendingPool').innerHTML = pool.length
+        ? pool.map(c => `
+            <div class="pool-item">
+              <div><strong>${escapeHtml(c.name)}</strong> <span style="color:#6c6258">${escapeHtml((c.bio || '').slice(0, 24))}</span></div>
+              <div class="row">
+                <button class="primary" onclick="setCharActive('${c.id}', true)">上場</button>
+                <button onclick="deleteCharacter('${c.id}')">刪</button>
+              </div>
+            </div>`).join('')
+        : '<div class="notice-inline">目前沒有待選角色。</div>';
     }
 
     function charCardHtml(c) {
@@ -883,22 +975,69 @@
         ? `<img src="${c.avatar_url}" alt="${escapeHtml(c.name)}" />`
         : `<span class="char-avatar-placeholder">人</span>`;
 
+      const expanded = expandedIds.has(c.id);
       return `
-        <div class="char-card ${c.is_active ? '' : 'inactive'}" data-char-id="${c.id}">
-          <div class="char-avatar-box">
+        <div class="char-card ${expanded ? 'expanded' : ''}" data-char-id="${c.id}">
+          <div class="char-avatar-box" onclick="toggleExpand('${c.id}')" title="點擊展開/收合角色描述">
             ${avatarContent}
             <div class="char-name-tag">${escapeHtml(c.name)}</div>
           </div>
           <div class="char-stats">${statRows}</div>
+          <div class="char-bio">${escapeHtml(c.bio || '尚無外貌或設定描述。')}</div>
           <div class="char-card-actions">
+            <button onclick="toggleExpand('${c.id}')">${expanded ? '收合' : '描述'}</button>
             <button onclick="triggerAvatarUpload('${c.id}')" title="上傳角色頭像">圖</button>
           </div>
           <div class="gm-card-tools">
             <button onclick="addStatField('${c.id}')" title="新增數值欄位">+欄</button>
-            <button onclick="toggleActive('${c.id}')" title="切換顯示">${c.is_active ? '隱' : '顯'}</button>
+            <button onclick="setCharActive('${c.id}', false)" title="移出舞台">下場</button>
             <button onclick="deleteCharacter('${c.id}')" title="刪除角色">刪</button>
           </div>
         </div>`;
+    }
+
+    function toggleExpand(charId) {
+      if (expandedIds.has(charId)) expandedIds.delete(charId);
+      else expandedIds.add(charId);
+      renderCharacters();
+    }
+
+    async function submitPlayerCharacter() {
+      if (!currentRoom) return alert('尚未連線到房間');
+      const name = $('playerCharName').value.trim();
+      if (!name) return alert('請輸入角色名稱');
+      const stats = parseStatsInput($('playerCharStats').value || 'HP:100,AC:15');
+      const bio = $('playerCharBio').value.trim();
+      let avatar_url = null;
+      const file = $('playerCharAvatar').files[0];
+      if (file) {
+        const ext = (file.name.split('.').pop() || 'png').toLowerCase();
+        const path = `${currentRoom.id}/avatars/pool-${Date.now()}.${ext}`;
+        const { error } = await sb.storage.from('trpg-assets').upload(path, file, { upsert: true });
+        if (error) return alert('頭像上傳失敗：' + error.message);
+        avatar_url = sb.storage.from('trpg-assets').getPublicUrl(path).data.publicUrl;
+      }
+      const { error } = await sb.from('characters').insert({
+        room_id: currentRoom.id, name, stats, bio, avatar_url, is_active: false, sort_order: characters.length
+      });
+      if (error) return alert('送出失敗：' + error.message);
+      $('actorName').value = name;
+      localStorage.setItem('trpg_actor', name);
+      await addLog(name, 'stat', '提交了角色卡，等待 GM 選取上場');
+      $('playerCharName').value = '';
+      $('playerCharStats').value = '';
+      $('playerCharBio').value = '';
+      $('playerCharAvatar').value = '';
+      closeModal('modalCreateChar');
+      await refreshCharacters();
+    }
+
+    async function setCharActive(charId, active) {
+      if (!isGM) return;
+      const char = characters.find(c => c.id === charId);
+      await sb.from('characters').update({ is_active: active, updated_at: new Date().toISOString() }).eq('id', charId);
+      await addLog('GM', 'stat', `${active ? '讓' : '將'}「${char?.name || '角色'}」${active ? '加入遊戲' : '移出舞台'}`);
+      await refreshCharacters();
     }
 
     function triggerAvatarUpload(charId) {
@@ -1090,24 +1229,26 @@
       $('diceSub').textContent = $('diceFormula').value || '1d100';
     }
 
-    function applyDiceResult(total, formula, withTone = true) {
+    function applyDiceResult(total, formula, withTone = true, detail = null) {
       const box = $('diceDisplay');
       box.classList.remove('crit', 'fumble');
       $('diceBadge').textContent = '';
       $('diceValue').textContent = total;
       $('diceSub').textContent = formula;
-      if (withTone && String(formula || '').toLowerCase().includes('d100')) {
-        if (total >= 1 && total <= 5) {
-          box.classList.add('fumble');
-          $('diceBadge').textContent = '大失敗';
-        } else if (total >= 96) {
-          box.classList.add('crit');
-          $('diceBadge').textContent = '大成功';
-        }
+      if (!withTone) return;
+      const f = String(formula || '').trim().toLowerCase();
+      const isSingleD20 = /^1d20([+-]\d+)?$/.test(f);
+      const nat = detail?.natural ?? (isSingleD20 && detail?.mod !== undefined ? total - detail.mod : null);
+      if (isSingleD20 && nat === 20) {
+        box.classList.add('crit');
+        $('diceBadge').textContent = 'Nat 20';
+      } else if (isSingleD20 && nat === 1) {
+        box.classList.add('fumble');
+        $('diceBadge').textContent = 'Nat 1';
       }
     }
 
-    function animateDiceTo(total, formula) {
+    function animateDiceTo(total, formula, detail = null) {
       if (rollAnimTimer) clearInterval(rollAnimTimer);
       const box = $('diceDisplay');
       box.classList.add('rolling');
@@ -1121,7 +1262,7 @@
           clearInterval(rollAnimTimer);
           rollAnimTimer = null;
           box.classList.remove('rolling');
-          applyDiceResult(total, formula, true);
+          applyDiceResult(total, formula, true, detail);
         }
       }, 50);
     }
@@ -1145,13 +1286,19 @@
       const rolls = Array.from({ length: count }, () => Math.floor(Math.random() * sides) + 1);
       const total = rolls.reduce((a, b) => a + b, 0) + mod;
       const modText = mod ? (mod > 0 ? `+${mod}` : `${mod}`) : '';
+      const detail = { formula, rolls, natural: rolls[0], mod, total };
       const msg = `${formula} → [${rolls.join(', ')}]${modText} = ${total}`;
-      animateDiceTo(total, formula);
-      await addLog(actor, 'dice', msg, { formula, rolls, mod, total });
+      animateDiceTo(total, formula, detail);
+      await addLog(actor, 'dice', msg, detail);
     }
 
     async function addLog(actorName, type, message, detail = null) {
-      await sb.from('logs').insert({ room_id: currentRoom.id, actor_name: actorName, type, message, detail });
+      const { data } = await sb.from('logs').insert({ room_id: currentRoom.id, actor_name: actorName, type, message, detail }).select().single();
+      if (data && !logs.some(x => x.id === data.id)) {
+        logs.unshift(data);
+        logs = logs.slice(0, 60);
+        renderLogs();
+      }
     }
 
     function renderLogs() {
@@ -1182,8 +1329,10 @@
         localStorage.setItem('trpg_actor', e.target.value);
       });
 
+      $('btnOpenCreateChar').onclick = () => openModal('modalCreateChar');
       $('btnOpenGm').onclick = () => openModal('modalGm');
       $('btnOpenLogs').onclick = () => openModal('modalLogs');
+      $('btnSubmitPlayerChar').onclick = submitPlayerCharacter;
       $('btnConnect').onclick = () => connectRoom({ silent: false, fromGmPanel: true });
       $('btnClearOverride').onclick = clearOverrideConfig;
       $('btnVerifyGm').onclick = verifyGm;
