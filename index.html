@@ -7,19 +7,28 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #f3e6d3;
-      --paper: #faf3e8;
-      --ink: #1e1c1a;
-      --muted: #6e665e;
-      --line: #2a2622;
+      --bg: #efe2ce;
+      --paper: #fbf5eb;
+      --paper-2: #f3e7d5;
+      --ink: #1e1b18;
+      --muted: #6c6258;
+      --line: #28231e;
       --flash: #2d8a68;
       --danger: #8c3b32;
+      --crit: #1f6feb;
+      --shadow: 3px 3px 0 var(--line);
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
-      background: var(--bg);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(rgba(40, 35, 30, 0.045) 1px, transparent 0),
+        radial-gradient(rgba(140, 59, 50, 0.03) 1px, transparent 0),
+        linear-gradient(180deg, rgba(255, 250, 240, 0.35), rgba(224, 204, 176, 0.25));
+      background-size: 22px 22px, 37px 37px, 100% 100%;
+      background-position: 0 0, 11px 7px, 0 0;
       color: var(--ink);
       font-family: "Noto Sans TC", system-ui, -apple-system, sans-serif;
       display: flex;
@@ -27,84 +36,98 @@
     }
 
     header {
-      height: 48px;
-      padding: 0 16px;
+      height: 52px;
+      padding: 0 18px;
       border-bottom: 2px solid var(--line);
       background: var(--paper);
+      box-shadow: 0 2px 0 rgba(40, 35, 30, 0.08);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
     .header-left {
       display: flex;
       align-items: center;
       gap: 10px;
-      font-size: 14px;
-      font-weight: 600;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
     }
     .status-dot {
-      width: 9px;
-      height: 9px;
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
       background: #b5a99c;
-      border: 1px solid var(--line);
+      border: 1.5px solid var(--line);
     }
-    .status-dot.live { background: #2d8a68; }
+    .status-dot.live { background: var(--flash); }
     .header-right {
       display: flex;
       gap: 8px;
       align-items: center;
     }
 
-    button, input, select {
+    button, input, select, textarea {
       font-family: inherit;
       font-size: 13px;
       color: var(--ink);
       background: var(--paper);
       border: 1.5px solid var(--line);
-      border-radius: 6px;
+      border-radius: 5px;
       padding: 5px 10px;
+      font-variant-numeric: tabular-nums;
     }
-    button { cursor: pointer; }
+    button {
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
     button:hover { background: #e8dac5; }
+    button:active { transform: translate(1px, 1px); }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
     button.primary {
       background: var(--ink);
       color: var(--paper);
     }
-    button.primary:hover { opacity: 0.88; }
-    button.danger {
-      background: var(--danger);
-      color: #fff;
-      border-color: var(--danger);
-    }
-    button.danger:hover { opacity: 0.88; }
-    button.active-gm {
+    button.primary:hover { opacity: 0.9; }
+    button.danger, button.active-gm {
       background: var(--danger);
       color: #fff;
       border-color: var(--danger);
     }
 
-    .stage {
+    .stage-wrap {
       flex: 1;
-      display: grid;
-      grid-template-columns: 190px minmax(0, 1fr) 190px;
-      gap: 18px;
-      padding: 18px;
-      align-items: stretch;
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px 18px 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    @media (max-width: 900px) {
+    .stage {
+      width: 100%;
+      display: grid;
+      grid-template-columns: minmax(195px, 240px) minmax(0, 740px) minmax(195px, 240px);
+      gap: 22px;
+      align-items: center;
+      justify-content: center;
+    }
+    @media (max-width: 980px) {
       .stage {
         grid-template-columns: 1fr;
-        gap: 12px;
+        gap: 16px;
       }
       .side-col {
         flex-direction: row;
         flex-wrap: wrap;
         justify-content: center;
       }
-      .char-card { width: 150px; }
+      .char-card { width: 164px; }
     }
 
     .side-col {
@@ -112,21 +135,24 @@
       flex-direction: column;
       gap: 14px;
       justify-content: center;
+      align-items: stretch;
     }
 
     .char-card {
       background: var(--paper);
       border: 2px solid var(--line);
-      border-radius: 4px;
-      padding: 8px;
+      box-shadow: var(--shadow);
+      border-radius: 6px;
+      padding: 9px;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      transition: transform 0.15s, border-color 0.2s, box-shadow 0.2s;
+      transition: transform 0.16s, border-color 0.2s, box-shadow 0.2s;
     }
+    .char-card:hover { transform: translateY(-2px); }
     .char-card.flash {
       border-color: var(--flash);
-      box-shadow: 0 0 0 2px rgba(45, 138, 104, 0.25);
+      box-shadow: 0 0 0 3px rgba(45, 138, 104, 0.25), var(--shadow);
     }
     .char-card.inactive { opacity: 0.45; }
 
@@ -134,22 +160,25 @@
       width: 100%;
       aspect-ratio: 1 / 1;
       border: 1.5px solid var(--line);
-      background: #ece0ce;
+      background: var(--paper-2);
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       overflow: hidden;
       position: relative;
+      border-radius: 4px;
     }
     .char-avatar-box img {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: center 20%;
+      transition: transform 0.28s ease;
     }
+    .char-card:hover .char-avatar-box img { transform: scale(1.05); }
     .char-avatar-placeholder {
-      font-size: 26px;
-      font-weight: 500;
+      font-size: 28px;
+      font-weight: 600;
       color: var(--muted);
     }
     .char-name-tag {
@@ -157,12 +186,12 @@
       bottom: 0;
       left: 0;
       right: 0;
-      background: rgba(250, 243, 232, 0.92);
-      border-top: 1px solid var(--line);
+      background: rgba(251, 245, 235, 0.94);
+      border-top: 1.5px solid var(--line);
       text-align: center;
       font-size: 12px;
       font-weight: 700;
-      padding: 2px 4px;
+      padding: 3px 6px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -171,26 +200,38 @@
     .char-stats {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
     }
     .stat-line {
       display: flex;
       justify-content: space-between;
       align-items: center;
       font-size: 12px;
-      border-bottom: 1px dashed #c8bba8;
-      padding-bottom: 2px;
+      border-bottom: 1px dashed #c7b8a3;
+      padding-bottom: 3px;
+      gap: 6px;
     }
+    .stat-key { font-weight: 600; }
     .stat-ctrl {
       display: flex;
       align-items: center;
       gap: 3px;
     }
+    .stat-val {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      min-width: 24px;
+      text-align: right;
+    }
+    .stat-val.editable {
+      cursor: pointer;
+      text-decoration: underline dotted var(--muted);
+    }
     .stat-ctrl button {
       padding: 0 5px;
       font-size: 11px;
       border-radius: 3px;
-      line-height: 1.4;
+      line-height: 1.45;
     }
     .char-card-actions {
       display: flex;
@@ -198,7 +239,7 @@
     }
     .char-card-actions button {
       flex: 1;
-      padding: 2px 4px;
+      padding: 3px 6px;
       font-size: 11px;
     }
     .gm-card-tools {
@@ -218,40 +259,54 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 16px;
+      gap: 14px;
+      width: 100%;
     }
     .map-frame {
       width: 100%;
-      max-width: 680px;
-      min-height: 360px;
+      aspect-ratio: 16 / 10;
+      max-height: 58vh;
       background: var(--paper);
       border: 2px solid var(--line);
+      box-shadow: 5px 5px 0 var(--line);
+      border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
       position: relative;
       overflow: hidden;
     }
+    .map-frame::after {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border: 1px dashed rgba(40, 35, 30, 0.25);
+      pointer-events: none;
+      border-radius: 3px;
+    }
     .map-frame img {
       width: 100%;
-      max-height: 58vh;
+      height: 100%;
       object-fit: contain;
       display: block;
+      transition: opacity 0.25s ease;
     }
     .map-empty {
       font-size: 28px;
       color: var(--muted);
-      letter-spacing: 0.2em;
+      letter-spacing: 0.28em;
     }
     .scene-caption {
       width: 100%;
-      max-width: 680px;
       text-align: center;
       font-size: 14px;
+      font-weight: 500;
       color: var(--ink);
-      min-height: 22px;
-      padding: 4px 10px;
-      border-bottom: 1.5px solid var(--line);
+      min-height: 28px;
+      padding: 5px 14px;
+      background: rgba(251, 245, 235, 0.75);
+      border: 1.5px solid var(--line);
+      border-radius: 999px;
     }
 
     .dice-dock {
@@ -260,11 +315,14 @@
       justify-content: center;
       gap: 20px;
       flex-wrap: wrap;
+      margin-top: 2px;
     }
     .dice-box {
-      width: 96px;
-      height: 96px;
+      width: 104px;
+      height: 104px;
       border: 2px solid var(--line);
+      box-shadow: var(--shadow);
+      border-radius: 10px;
       background: var(--paper);
       display: flex;
       flex-direction: column;
@@ -273,22 +331,43 @@
       position: relative;
       cursor: pointer;
       user-select: none;
+      transition: border-color 0.2s, transform 0.12s;
     }
+    .dice-box.rolling { transform: rotate(-4deg) scale(1.04); }
+    .dice-box.crit { border-color: var(--crit); box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.22), var(--shadow); }
+    .dice-box.fumble { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(140, 59, 50, 0.24), var(--shadow); }
     .dice-value {
-      font-size: 32px;
+      font-size: 34px;
       font-weight: 800;
       line-height: 1;
+      font-variant-numeric: tabular-nums;
     }
     .dice-sub {
       font-size: 11px;
       color: var(--muted);
-      margin-top: 4px;
+      margin-top: 5px;
     }
+    .dice-badge {
+      position: absolute;
+      top: -9px;
+      right: -8px;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1.5px solid var(--line);
+      background: var(--paper);
+      display: none;
+    }
+    .dice-box.crit .dice-badge { display: block; background: var(--crit); color: #fff; border-color: var(--crit); }
+    .dice-box.fumble .dice-badge { display: block; background: var(--danger); color: #fff; border-color: var(--danger); }
+
     .roll-circle {
-      width: 78px;
-      height: 78px;
+      width: 82px;
+      height: 82px;
       border-radius: 50%;
       border: 2px solid var(--line);
+      box-shadow: var(--shadow);
       background: var(--paper);
       font-size: 16px;
       font-weight: 700;
@@ -296,10 +375,8 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: transform 0.1s, background 0.15s;
     }
     .roll-circle:hover { background: #e8dac5; }
-    .roll-circle:active { transform: scale(0.94); }
 
     .dice-quick {
       display: flex;
@@ -308,20 +385,32 @@
     }
     .dice-quick-row {
       display: flex;
-      gap: 5px;
+      gap: 6px;
       align-items: center;
     }
-    .last-log {
-      font-size: 13px;
+    .ticker-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      align-items: center;
+      min-height: 40px;
+    }
+    .ticker-line {
+      font-size: 12.5px;
       color: var(--muted);
       text-align: center;
-      min-height: 18px;
+      font-variant-numeric: tabular-nums;
+    }
+    .ticker-line:first-child {
+      color: var(--ink);
+      font-weight: 600;
     }
 
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(30, 28, 26, 0.45);
+      background: rgba(30, 27, 24, 0.48);
       display: none;
       align-items: center;
       justify-content: center;
@@ -331,11 +420,13 @@
     .modal-backdrop.open { display: flex; }
     .modal {
       width: 100%;
-      max-width: 460px;
-      max-height: 85vh;
+      max-width: 470px;
+      max-height: 86vh;
       overflow-y: auto;
       background: var(--paper);
       border: 2px solid var(--line);
+      box-shadow: 6px 6px 0 var(--line);
+      border-radius: 6px;
       padding: 16px;
       display: flex;
       flex-direction: column;
@@ -364,15 +455,16 @@
       overflow-y: auto;
     }
     .log-row {
-      padding: 6px 8px;
+      padding: 7px 9px;
       border: 1px solid #d4c6b2;
+      border-radius: 4px;
       background: #fffaf2;
       font-size: 13px;
     }
     .notice-inline {
       font-size: 12px;
       color: var(--muted);
-      line-height: 1.4;
+      line-height: 1.45;
     }
     .gm-danger-zone {
       border-top: 1px dashed var(--line);
@@ -384,7 +476,8 @@
     details.gm-conn {
       border: 1px dashed var(--line);
       padding: 8px 10px;
-      background: #f5ecde;
+      border-radius: 4px;
+      background: var(--paper-2);
     }
     details.gm-conn summary {
       cursor: pointer;
@@ -405,41 +498,45 @@
     </div>
   </header>
 
-  <main class="stage">
-    <aside id="leftCol" class="side-col"></aside>
+  <main class="stage-wrap">
+    <div class="stage">
+      <aside id="leftCol" class="side-col"></aside>
 
-    <section class="center-col">
-      <div class="map-frame">
-        <img id="mapImg" alt="地圖" style="display:none" />
-        <div id="mapEmpty" class="map-empty">地圖</div>
-      </div>
-
-      <div id="sceneCaption" class="scene-caption">等待連線或 GM 更新情境</div>
-
-      <div class="dice-dock">
-        <div class="dice-box" id="diceDisplay" title="點擊快速擲骰">
-          <div id="diceValue" class="dice-value">100</div>
-          <div id="diceSub" class="dice-sub">1d100</div>
+      <section class="center-col">
+        <div class="map-frame">
+          <img id="mapImg" alt="地圖" style="display:none" />
+          <div id="mapEmpty" class="map-empty">地圖</div>
         </div>
 
-        <button class="roll-circle" id="btnMainRoll">擲骰</button>
+        <div id="sceneCaption" class="scene-caption">等待連線或 GM 更新情境</div>
 
-        <div class="dice-quick">
-          <div class="dice-quick-row">
-            <input id="actorName" placeholder="你的角色名" style="width:120px" />
-            <input id="diceFormula" value="1d100" style="width:76px" />
+        <div class="dice-dock">
+          <div class="dice-box" id="diceDisplay" title="點擊快速擲骰">
+            <span id="diceBadge" class="dice-badge"></span>
+            <div id="diceValue" class="dice-value">100</div>
+            <div id="diceSub" class="dice-sub">1d100</div>
           </div>
-          <div class="dice-quick-row">
-            <button onclick="setAndRoll('1d100')">1d100</button>
-            <button onclick="setAndRoll('1d20')">1d20</button>
-            <button onclick="setAndRoll('1d6')">1d6</button>
+
+          <button class="roll-circle" id="btnMainRoll">擲骰</button>
+
+          <div class="dice-quick">
+            <div class="dice-quick-row">
+              <input id="actorName" placeholder="你的角色名" style="width:126px" />
+              <input id="diceFormula" value="1d100" style="width:82px" />
+            </div>
+            <div class="dice-quick-row">
+              <button onclick="setAndRoll('1d100')">1d100</button>
+              <button onclick="setAndRoll('1d20')">1d20</button>
+              <button onclick="setAndRoll('1d6')">1d6</button>
+            </div>
           </div>
         </div>
-      </div>
-      <div id="lastLog" class="last-log"></div>
-    </section>
 
-    <aside id="rightCol" class="side-col"></aside>
+        <div id="tickerWrap" class="ticker-wrap"></div>
+      </section>
+
+      <aside id="rightCol" class="side-col"></aside>
+    </div>
   </main>
 
   <div id="modalGm" class="modal-backdrop">
@@ -479,11 +576,11 @@
           </div>
         </div>
         <div class="field">
-          <label>新增角色</label>
+          <label>批次新增角色（逗號或換行分隔多個名字，共用同一組數值）</label>
+          <textarea id="newCharNames" rows="2" placeholder="例如：A, B, C"></textarea>
           <div class="row">
-            <input id="newCharName" placeholder="角色名" style="width:110px" />
             <input id="newCharStats" placeholder="HP:100,SAN:60" style="flex:1" />
-            <button class="primary" id="btnAddChar">新增</button>
+            <button class="primary" id="btnAddChar">批次新增</button>
           </div>
         </div>
 
@@ -518,7 +615,7 @@
           </div>
         </details>
 
-        <div class="notice-inline">社員可直接點擊角色卡下方「圖」上傳頭像；GM 解鎖後可管理數值、欄位、顯示狀態與刪除。</div>
+        <div class="notice-inline">社員可直接點「圖」上傳頭像；GM 解鎖後可點數值直接改寫、用 -5/-10 快扣，或用 +欄 套用到全體角色。</div>
         <button onclick="logoutGm()">離開 GM 模式</button>
       </div>
     </div>
@@ -535,11 +632,10 @@
   </div>
 
   <script>
-    // 填入預設連線資訊（勿填入 secret key；社員在 UI 看不到）
-    const DEFAULT_SB_URL = 'https://kmdfmctnayvruupnmzro.supabase.co/rest';
-    const DEFAULT_SB_KEY = 'sb_publishable__AasZ6PbDxfsaWZwxwHZVA_uynqw-GT';
+    const DEFAULT_SB_URL = '';
+    const DEFAULT_SB_KEY = '';
     const DEFAULT_ROOM_CODE = 'CLUB01';
-    const FALLBACK_GM_PIN = '2000';
+    const FALLBACK_GM_PIN = '';
 
     let sb = null;
     let channel = null;
@@ -550,6 +646,7 @@
     let isGM = false;
     let isConnecting = false;
     let pendingAvatarCharId = null;
+    let rollAnimTimer = null;
 
     const $ = (id) => document.getElementById(id);
 
@@ -561,10 +658,7 @@
 
     function openModal(id) { $(id).classList.add('open'); }
     function closeModal(id) { $(id).classList.remove('open'); }
-
-    function setConnError(msg) {
-      $('connErrorText').textContent = msg || '';
-    }
+    function setConnError(msg) { $('connErrorText').textContent = msg || ''; }
 
     function normalizeSupabaseUrl(raw) {
       return String(raw || '').trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
@@ -594,6 +688,7 @@
 
     function verifyGm() {
       const expectedPin = currentRoom?.gm_pin || FALLBACK_GM_PIN;
+      if (!expectedPin) return alert('尚未設定 GM PIN');
       if ($('gmPinInput').value === expectedPin) {
         setGM(true);
         $('gmPinInput').value = '';
@@ -618,23 +713,18 @@
     async function connectRoom({ silent = false, fromGmPanel = false } = {}) {
       if (isConnecting) return;
 
-      let url, key, code;
       if (fromGmPanel) {
         const inputUrl = normalizeSupabaseUrl($('sbUrl').value);
         const inputKey = $('sbKey').value.trim();
         const inputCode = ($('roomCode').value.trim() || DEFAULT_ROOM_CODE).toUpperCase();
-
         if (inputUrl) localStorage.setItem('trpg_sb_url', inputUrl);
         else localStorage.removeItem('trpg_sb_url');
-
         if (inputKey) localStorage.setItem('trpg_sb_key', inputKey);
         else localStorage.removeItem('trpg_sb_key');
-
         localStorage.setItem('trpg_room_code', inputCode);
       }
 
-      ({ url, key, code } = getEffectiveConfig());
-
+      const { url, key, code } = getEffectiveConfig();
       if (!url || !key || !code) {
         const msg = '尚未設定預設連線資訊；請解鎖 GM 面板後在「連線設定」填入。';
         setConnError(msg);
@@ -651,17 +741,9 @@
         if (!window.supabase || typeof window.supabase.createClient !== 'function') {
           throw new Error('Supabase SDK 尚未載入');
         }
-
         sb = window.supabase.createClient(url, key);
-        const { data: room, error } = await sb
-          .from('rooms')
-          .select('*')
-          .eq('room_code', code)
-          .single();
-
-        if (error || !room) {
-          throw new Error(error?.message || `找不到房間 ${code}`);
-        }
+        const { data: room, error } = await sb.from('rooms').select('*').eq('room_code', code).single();
+        if (error || !room) throw new Error(error?.message || `找不到房間 ${code}`);
 
         currentRoom = room;
         setConnError('');
@@ -696,6 +778,8 @@
       renderRoom();
       renderCharacters();
       renderLogs();
+      const latestDice = logs.find(l => l.type === 'dice' && l.detail?.total !== undefined);
+      if (latestDice) applyDiceResult(latestDice.detail.total, latestDice.detail.formula, false);
     }
 
     function subscribeRealtime() {
@@ -724,13 +808,10 @@
           logs = logs.slice(0, 60);
           renderLogs();
           if (p.new.type === 'dice' && p.new.detail?.total !== undefined) {
-            $('diceValue').textContent = p.new.detail.total;
-            $('diceSub').textContent = p.new.detail.formula;
+            animateDiceTo(p.new.detail.total, p.new.detail.formula);
           }
         })
-        .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'logs', filter: `room_id=eq.${rid}` }, () => {
-          refreshLogs();
-        })
+        .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'logs', filter: `room_id=eq.${rid}` }, refreshLogs)
         .subscribe((status) => {
           const live = status === 'SUBSCRIBED';
           $('statusDot').classList.toggle('live', live);
@@ -788,10 +869,11 @@
         const isNum = typeof v === 'number';
         return `
           <div class="stat-line">
-            <span>${escapeHtml(k)}</span>
+            <span class="stat-key">${escapeHtml(k)}</span>
             <div class="stat-ctrl">
+              ${isNum && isGM ? `<button onclick="adjustStat('${c.id}','${escapeAttr(k)}',-10)">-10</button>` : ''}
               ${isNum && isGM ? `<button onclick="adjustStat('${c.id}','${escapeAttr(k)}',-1)">-</button>` : ''}
-              <strong>${escapeHtml(String(v))}</strong>
+              <span class="stat-val ${isNum && isGM ? 'editable' : ''}" ${isNum && isGM ? `onclick="setStatDirect('${c.id}','${escapeAttr(k)}')"` : ''}>${escapeHtml(String(v))}</span>
               ${isNum && isGM ? `<button onclick="adjustStat('${c.id}','${escapeAttr(k)}',1)">+</button>` : ''}
             </div>
           </div>`;
@@ -881,14 +963,25 @@
       return Object.keys(stats).length ? stats : { HP: 100 };
     }
 
-    async function addCharacter() {
+    async function addCharactersBatch() {
       if (!isGM || !currentRoom) return;
-      const name = $('newCharName').value.trim();
-      if (!name) return alert('請輸入角色名稱');
+      const names = $('newCharNames').value
+        .split(/[\n,，]+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      if (!names.length) return alert('請輸入至少一個角色名稱');
       const stats = parseStatsInput($('newCharStats').value || 'HP:100');
-      await sb.from('characters').insert({ room_id: currentRoom.id, name, stats, is_active: true });
-      await addLog('GM', 'stat', `新增角色「${name}」`);
-      $('newCharName').value = '';
+      const rows = names.map((name, i) => ({
+        room_id: currentRoom.id,
+        name,
+        stats,
+        sort_order: characters.length + i,
+        is_active: true
+      }));
+      const { error } = await sb.from('characters').insert(rows);
+      if (error) return alert('新增失敗：' + error.message);
+      await addLog('GM', 'stat', `批次新增角色：${names.join('、')}`);
+      $('newCharNames').value = '';
       $('newCharStats').value = '';
     }
 
@@ -903,6 +996,20 @@
       await addLog('GM', 'stat', `${char.name} ${key} ${delta >= 0 ? '+' : ''}${delta} → ${next}`);
     }
 
+    async function setStatDirect(charId, key) {
+      if (!isGM) return;
+      const char = characters.find(c => c.id === charId);
+      if (!char) return;
+      const cur = char.stats?.[key] ?? 0;
+      const raw = prompt(`設定 ${char.name} 的 ${key}：`, String(cur));
+      if (raw === null) return;
+      const num = Number(raw);
+      const val = Number.isNaN(num) ? raw : num;
+      const stats = { ...(char.stats || {}), [key]: val };
+      await sb.from('characters').update({ stats, updated_at: new Date().toISOString() }).eq('id', charId);
+      await addLog('GM', 'stat', `${char.name} ${key} 設為 ${val}`);
+    }
+
     async function addStatField(charId) {
       if (!isGM) return;
       const char = characters.find(c => c.id === charId);
@@ -912,8 +1019,19 @@
       const valRaw = prompt('初始數值：', '50');
       if (valRaw === null) return;
       const num = Number(valRaw);
-      const stats = { ...(char.stats || {}), [key.trim()]: Number.isNaN(num) ? valRaw : num };
-      await sb.from('characters').update({ stats, updated_at: new Date().toISOString() }).eq('id', charId);
+      const val = Number.isNaN(num) ? valRaw : num;
+      const applyAll = confirm('要讓「全部角色」都出現這個數值欄嗎？\n（按確定＝全部角色；按取消＝只加在這位角色）');
+
+      if (applyAll) {
+        await Promise.all(characters.map(c => {
+          const stats = { ...(c.stats || {}), [key.trim()]: val };
+          return sb.from('characters').update({ stats, updated_at: new Date().toISOString() }).eq('id', c.id);
+        }));
+        await addLog('GM', 'stat', `全體新增數值欄「${key.trim()} = ${val}」`);
+      } else {
+        const stats = { ...(char.stats || {}), [key.trim()]: val };
+        await sb.from('characters').update({ stats, updated_at: new Date().toISOString() }).eq('id', charId);
+      }
     }
 
     async function toggleActive(charId) {
@@ -937,8 +1055,7 @@
       const { error } = await sb.from('logs').delete().eq('room_id', currentRoom.id);
       if (error) return alert('清除紀錄失敗：' + error.message);
       logs = [];
-      $('diceValue').textContent = '100';
-      $('diceSub').textContent = $('diceFormula').value || '1d100';
+      resetDiceBox();
       renderLogs();
     }
 
@@ -946,7 +1063,6 @@
       if (!isGM || !currentRoom) return;
       if (!confirm('確定要重開遊戲嗎？這會清除所有紀錄，並重置目前地圖與情境文字。')) return;
       const wipeChars = confirm('要「一併刪除所有角色卡」嗎？\n（按確定＝刪除所有角色；按取消＝保留角色卡）');
-
       const tasks = [
         sb.from('logs').delete().eq('room_id', currentRoom.id),
         sb.from('rooms').update({
@@ -955,20 +1071,59 @@
           updated_at: new Date().toISOString()
         }).eq('id', currentRoom.id)
       ];
-      if (wipeChars) {
-        tasks.push(sb.from('characters').delete().eq('room_id', currentRoom.id));
-      }
-
+      if (wipeChars) tasks.push(sb.from('characters').delete().eq('room_id', currentRoom.id));
       const results = await Promise.all(tasks);
       const err = results.find(r => r.error)?.error;
       if (err) return alert('重開遊戲失敗：' + err.message);
-
       logs = [];
-      $('diceValue').textContent = '100';
-      $('diceSub').textContent = $('diceFormula').value || '1d100';
+      resetDiceBox();
       await refreshAll();
       await addLog('GM', 'system', wipeChars ? '已重開遊戲（含清除角色卡）' : '已重開遊戲（保留角色卡）');
       closeModal('modalGm');
+    }
+
+    function resetDiceBox() {
+      const box = $('diceDisplay');
+      box.classList.remove('crit', 'fumble', 'rolling');
+      $('diceBadge').textContent = '';
+      $('diceValue').textContent = '100';
+      $('diceSub').textContent = $('diceFormula').value || '1d100';
+    }
+
+    function applyDiceResult(total, formula, withTone = true) {
+      const box = $('diceDisplay');
+      box.classList.remove('crit', 'fumble');
+      $('diceBadge').textContent = '';
+      $('diceValue').textContent = total;
+      $('diceSub').textContent = formula;
+      if (withTone && String(formula || '').toLowerCase().includes('d100')) {
+        if (total >= 1 && total <= 5) {
+          box.classList.add('crit');
+          $('diceBadge').textContent = '大成功';
+        } else if (total >= 96) {
+          box.classList.add('fumble');
+          $('diceBadge').textContent = '大失敗';
+        }
+      }
+    }
+
+    function animateDiceTo(total, formula) {
+      if (rollAnimTimer) clearInterval(rollAnimTimer);
+      const box = $('diceDisplay');
+      box.classList.add('rolling');
+      const maxGuess = Number(String(formula || '100').match(/d(\d+)/i)?.[1] || 100);
+      let ticks = 0;
+      rollAnimTimer = setInterval(() => {
+        ticks += 1;
+        $('diceValue').textContent = Math.floor(Math.random() * Math.min(maxGuess, 100)) + 1;
+        $('diceSub').textContent = formula;
+        if (ticks >= 8) {
+          clearInterval(rollAnimTimer);
+          rollAnimTimer = null;
+          box.classList.remove('rolling');
+          applyDiceResult(total, formula, true);
+        }
+      }, 50);
     }
 
     function setAndRoll(f) {
@@ -991,8 +1146,7 @@
       const total = rolls.reduce((a, b) => a + b, 0) + mod;
       const modText = mod ? (mod > 0 ? `+${mod}` : `${mod}`) : '';
       const msg = `${formula} → [${rolls.join(', ')}]${modText} = ${total}`;
-      $('diceValue').textContent = total;
-      $('diceSub').textContent = formula;
+      animateDiceTo(total, formula);
       await addLog(actor, 'dice', msg, { formula, rolls, mod, total });
     }
 
@@ -1001,12 +1155,15 @@
     }
 
     function renderLogs() {
-      $('lastLog').textContent = logs[0] ? `${logs[0].actor_name}：${logs[0].message}` : '';
+      const topTwo = logs.slice(0, 2);
+      $('tickerWrap').innerHTML = topTwo
+        .map(l => `<div class="ticker-line">${escapeHtml(l.actor_name)}：${escapeHtml(l.message)}</div>`)
+        .join('');
       $('logList').innerHTML = logs.length
         ? logs.map(l => `
             <div class="log-row">
               <strong>${escapeHtml(l.actor_name)}</strong>
-              <span style="color:#6e665e;font-size:11px"> ${new Date(l.created_at).toLocaleTimeString()}</span>
+              <span style="color:#6c6258;font-size:11px"> ${new Date(l.created_at).toLocaleTimeString()}</span>
               <div>${escapeHtml(l.message)}</div>
             </div>`).join('')
         : '<div class="notice-inline">目前沒有紀錄。</div>';
@@ -1032,7 +1189,7 @@
       $('btnVerifyGm').onclick = verifyGm;
       $('btnSaveScene').onclick = saveScene;
       $('btnUploadMap').onclick = uploadMap;
-      $('btnAddChar').onclick = addCharacter;
+      $('btnAddChar').onclick = addCharactersBatch;
       $('btnClearLogs').onclick = clearLogs;
       $('btnResetGame').onclick = resetGame;
       $('btnMainRoll').onclick = () => rollFormula($('diceFormula').value);
