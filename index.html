@@ -7,12 +7,11 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #f3e6d3;       /* 溫暖米色紙感背景 */
-      --paper: #faf3e8;    /* 卡片底色 */
-      --ink: #1e1c1a;      /* 極簡黑線與文字 */
+      --bg: #f3e6d3;
+      --paper: #faf3e8;
+      --ink: #1e1c1a;
       --muted: #6e665e;
       --line: #2a2622;
-      --accent: #3d5a80;
       --flash: #2d8a68;
     }
     * { box-sizing: border-box; }
@@ -26,7 +25,6 @@
       flex-direction: column;
     }
 
-    /* 頂部極簡列 */
     header {
       height: 48px;
       padding: 0 16px;
@@ -69,6 +67,7 @@
     }
     button { cursor: pointer; }
     button:hover { background: #e8dac5; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
     button.primary {
       background: var(--ink);
       color: var(--paper);
@@ -80,7 +79,6 @@
       border-color: #8c3b32;
     }
 
-    /* 核心三欄佈局：左角色 | 中地圖+擲骰 | 右角色 */
     .stage {
       flex: 1;
       display: grid;
@@ -109,7 +107,6 @@
       justify-content: center;
     }
 
-    /* 角色卡片（上人下數值） */
     .char-card {
       background: var(--paper);
       border: 2px solid var(--line);
@@ -153,7 +150,7 @@
       bottom: 0;
       left: 0;
       right: 0;
-      background: rgba(250, 243, 232, 0.9);
+      background: rgba(250, 243, 232, 0.92);
       border-top: 1px solid var(--line);
       text-align: center;
       font-size: 12px;
@@ -195,12 +192,11 @@
     }
     body.is-gm .gm-card-tools { display: flex; }
     .gm-card-tools button {
-      padding: 2px 5px;
+      padding: 2px 4px;
       font-size: 11px;
       flex: 1;
     }
 
-    /* 中央主區：地圖 + 下方骰子與圓形擲骰鈕 */
     .center-col {
       display: flex;
       flex-direction: column;
@@ -242,7 +238,6 @@
       border-bottom: 1.5px solid var(--line);
     }
 
-    /* 骰子操作區（完全對應草圖位置） */
     .dice-dock {
       display: flex;
       align-items: center;
@@ -307,7 +302,6 @@
       min-height: 18px;
     }
 
-    /* 彈窗面板（連線、GM 管理、紀錄） */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -359,12 +353,17 @@
       background: #fffaf2;
       font-size: 13px;
     }
+    .notice-inline {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
   </style>
 </head>
 <body>
   <header>
     <div class="header-left">
-      <span id="statusDot" class="status-dot"></span>
+      <span id="statusDot" class="status-dot" title="未連線"></span>
       <span id="roomTitle">ACGN TRPG</span>
     </div>
     <div class="header-right">
@@ -375,10 +374,8 @@
   </header>
 
   <main class="stage">
-    <!-- 左側角色欄 -->
     <aside id="leftCol" class="side-col"></aside>
 
-    <!-- 中央地圖與擲骰區 -->
     <section class="center-col">
       <div class="map-frame">
         <img id="mapImg" alt="地圖" style="display:none" />
@@ -410,11 +407,9 @@
       <div id="lastLog" class="last-log"></div>
     </section>
 
-    <!-- 右側角色欄 -->
     <aside id="rightCol" class="side-col"></aside>
   </main>
 
-  <!-- 彈窗：連線設定 -->
   <div id="modalSettings" class="modal-backdrop">
     <div class="modal">
       <div class="modal-head">
@@ -433,11 +428,11 @@
         <label>房號</label>
         <input id="roomCode" value="CLUB01" />
       </div>
+      <div id="connErrorText" class="notice-inline"></div>
       <button class="primary" id="btnConnect">連線到房間</button>
     </div>
   </div>
 
-  <!-- 彈窗：GM 管理 -->
   <div id="modalGm" class="modal-backdrop">
     <div class="modal">
       <div class="modal-head">
@@ -481,12 +476,12 @@
             <button class="primary" id="btnAddChar">新增</button>
           </div>
         </div>
+        <div class="notice-inline">解鎖 GM 後，每張角色卡下方會出現「圖」（上傳頭像）、「+欄」、「隱/顯」、「刪」。</div>
         <button onclick="logoutGm()">離開 GM 模式</button>
       </div>
     </div>
   </div>
 
-  <!-- 彈窗：即時紀錄 -->
   <div id="modalLogs" class="modal-backdrop">
     <div class="modal">
       <div class="modal-head">
@@ -498,6 +493,11 @@
   </div>
 
   <script>
+    // 填入這三項後，社員開啟網頁即可自動連線（勿填入 secret key）
+    const DEFAULT_SB_URL = '';
+    const DEFAULT_SB_KEY = '';
+    const DEFAULT_ROOM_CODE = 'CLUB01';
+
     let sb = null;
     let channel = null;
     let currentRoom = null;
@@ -505,43 +505,23 @@
     let characters = [];
     let logs = [];
     let isGM = false;
+    let isConnecting = false;
+    let pendingAvatarCharId = null;
 
     const $ = (id) => document.getElementById(id);
 
-const DEFAULT_SB_URL = 'https://kmdfmctnayvruupnmzro.supabase.co';
-const DEFAULT_SB_KEY = 'sb_publishable__AasZ6PbDxfsaWZwxwHZVA_uynqw-GT';
-const DEFAULT_ROOM_CODE = 'CLUB01';
-
-    $('sbUrl').value = localStorage.getItem('trpg_sb_url') || DEFAULT_SB_URL;
-    $('sbKey').value = localStorage.getItem('trpg_sb_key') || DEFAULT_SB_KEY;
-    $('roomCode').value = localStorage.getItem('trpg_room_code') || DEFAULT_ROOM_CODE;
-    $('actorName').value = localStorage.getItem('trpg_actor') || '';
-
-    $('actorName').addEventListener('input', (e) => {
-      localStorage.setItem('trpg_actor', e.target.value);
-    });
+    const avatarInput = document.createElement('input');
+    avatarInput.type = 'file';
+    avatarInput.accept = 'image/*';
+    avatarInput.style.display = 'none';
+    document.body.appendChild(avatarInput);
 
     function openModal(id) { $(id).classList.add('open'); }
     function closeModal(id) { $(id).classList.remove('open'); }
 
-    $('btnOpenSettings').onclick = () => openModal('modalSettings');
-    $('btnOpenGm').onclick = () => openModal('modalGm');
-    $('btnOpenLogs').onclick = () => openModal('modalLogs');
-    $('btnConnect').onclick = connectRoom;
-    $('btnVerifyGm').onclick = verifyGm;
-    $('btnSaveScene').onclick = saveScene;
-    $('btnUploadMap').onclick = uploadMap;
-    $('btnAddChar').onclick = addCharacter;
-    $('btnMainRoll').onclick = () => rollFormula($('diceFormula').value);
-    $('diceDisplay').onclick = () => rollFormula($('diceFormula').value);
-
-    $('mapSelect').addEventListener('change', async (e) => {
-      if (!isGM || !currentRoom) return;
-      const map = maps.find(m => m.id === e.target.value);
-      if (!map) return;
-      await sb.from('rooms').update({ current_map_url: map.image_url, updated_at: new Date().toISOString() }).eq('id', currentRoom.id);
-      await addLog('GM', 'map', `切換地圖為「${map.title}」`);
-    });
+    function setConnError(msg) {
+      $('connErrorText').textContent = msg || '';
+    }
 
     function setGM(active) {
       isGM = active;
@@ -564,23 +544,56 @@ const DEFAULT_ROOM_CODE = 'CLUB01';
     }
     function logoutGm() { setGM(false); }
 
-    async function connectRoom() {
+    async function connectRoom({ silent = false } = {}) {
+      if (isConnecting) return;
       const url = $('sbUrl').value.trim();
       const key = $('sbKey').value.trim();
-      const code = $('roomCode').value.trim().toUpperCase();
-      if (!url || !key || !code) return alert('請填寫 URL、Key 與房號');
-      localStorage.setItem('trpg_sb_url', url);
-      localStorage.setItem('trpg_sb_key', key);
-      localStorage.setItem('trpg_room_code', code);
-      
-      sb = window.supabase.createClient(url, key);
-      const { data: room, error } = await sb.from('rooms').select('*').eq('room_code', code).single();
-      if (error || !room) return alert('找不到房間：' + (error?.message || code));
+      const code = ($('roomCode').value.trim() || DEFAULT_ROOM_CODE).toUpperCase();
 
-      currentRoom = room;
-      await refreshAll();
-      subscribeRealtime();
-      closeModal('modalSettings');
+      if (!url || !key || !code) {
+        setConnError('尚未設定 Supabase URL 或 Publishable / anon key。');
+        if (!silent) openModal('modalSettings');
+        return;
+      }
+
+      isConnecting = true;
+      $('btnConnect').disabled = true;
+      setConnError('連線中...');
+
+      try {
+        localStorage.setItem('trpg_sb_url', url);
+        localStorage.setItem('trpg_sb_key', key);
+        localStorage.setItem('trpg_room_code', code);
+
+        if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+          throw new Error('Supabase SDK 尚未載入');
+        }
+
+        sb = window.supabase.createClient(url, key);
+        const { data: room, error } = await sb
+          .from('rooms')
+          .select('*')
+          .eq('room_code', code)
+          .single();
+
+        if (error || !room) {
+          throw new Error(error?.message || `找不到房間 ${code}`);
+        }
+
+        currentRoom = room;
+        setConnError('');
+        await refreshAll();
+        subscribeRealtime();
+        closeModal('modalSettings');
+      } catch (err) {
+        const msg = `連線失敗：${err.message || err}`;
+        setConnError(msg);
+        $('statusDot').classList.remove('live');
+        if (!silent) alert(msg);
+      } finally {
+        isConnecting = false;
+        $('btnConnect').disabled = false;
+      }
     }
 
     async function refreshAll() {
@@ -631,7 +644,9 @@ const DEFAULT_ROOM_CODE = 'CLUB01';
           }
         })
         .subscribe((status) => {
-          $('statusDot').classList.toggle('live', status === 'SUBSCRIBED');
+          const live = status === 'SUBSCRIBED';
+          $('statusDot').classList.toggle('live', live);
+          $('statusDot').title = live ? '即時同步中' : status;
         });
     }
 
@@ -649,7 +664,7 @@ const DEFAULT_ROOM_CODE = 'CLUB01';
 
     function renderRoom() {
       if (!currentRoom) return;
-      $('roomTitle').textContent = `${currentRoom.name}`;
+      $('roomTitle').textContent = currentRoom.name;
       $('sceneCaption').textContent = currentRoom.scene_note || '';
       $('sceneInput').value = currentRoom.scene_note || '';
       if (currentRoom.current_map_url) {
@@ -700,12 +715,35 @@ const DEFAULT_ROOM_CODE = 'CLUB01';
           </div>
           <div class="char-stats">${statRows}</div>
           <div class="gm-card-tools">
-            <button onclick="addStatField('${c.id}')">+欄</button>
-            <button onclick="toggleActive('${c.id}')">${c.is_active ? '隱' : '顯'}</button>
-            <button onclick="deleteCharacter('${c.id}')">刪</button>
+            <button onclick="triggerAvatarUpload('${c.id}')" title="上傳角色頭像">圖</button>
+            <button onclick="addStatField('${c.id}')" title="新增數值欄位">+欄</button>
+            <button onclick="toggleActive('${c.id}')" title="切換顯示">${c.is_active ? '隱' : '顯'}</button>
+            <button onclick="deleteCharacter('${c.id}')" title="刪除角色">刪</button>
           </div>
         </div>`;
     }
+
+    function triggerAvatarUpload(charId) {
+      if (!isGM || !currentRoom) return alert('請先解鎖 GM 模式');
+      pendingAvatarCharId = charId;
+      avatarInput.value = '';
+      avatarInput.click();
+    }
+
+    avatarInput.addEventListener('change', async () => {
+      const file = avatarInput.files[0];
+      const charId = pendingAvatarCharId;
+      if (!file || !charId || !currentRoom) return;
+      const ext = (file.name.split('.').pop() || 'png').toLowerCase();
+      const path = `${currentRoom.id}/avatars/${charId}-${Date.now()}.${ext}`;
+      const { error } = await sb.storage.from('trpg-assets').upload(path, file, { upsert: true });
+      if (error) return alert('頭像上傳失敗：' + error.message);
+      const { data: pub } = sb.storage.from('trpg-assets').getPublicUrl(path);
+      const char = characters.find(c => c.id === charId);
+      await sb.from('characters').update({ avatar_url: pub.publicUrl, updated_at: new Date().toISOString() }).eq('id', charId);
+      await addLog('GM', 'stat', `更新了「${char?.name || '角色'}」的頭像`);
+      await refreshCharacters();
+    });
 
     async function saveScene() {
       if (!isGM || !currentRoom) return;
@@ -719,7 +757,7 @@ const DEFAULT_ROOM_CODE = 'CLUB01';
       const file = $('mapFileInput').files[0];
       if (!file) return alert('請選擇圖片');
       const title = $('mapTitleInput').value.trim() || file.name;
-      const ext = file.name.split('.').pop() || 'png';
+      const ext = (file.name.split('.').pop() || 'png').toLowerCase();
       const path = `${currentRoom.id}/maps/${Date.now()}.${ext}`;
       const { error } = await sb.storage.from('trpg-assets').upload(path, file);
       if (error) return alert('上傳失敗：' + error.message);
@@ -837,9 +875,40 @@ const DEFAULT_ROOM_CODE = 'CLUB01';
     function escapeAttr(s) {
       return String(s).replace(/'/g, "\\'");
     }
-    if ($('sbUrl').value && $('sbKey').value && $('roomCode').value) {
-  connectRoom();
 
+    window.addEventListener('DOMContentLoaded', () => {
+      $('sbUrl').value = localStorage.getItem('trpg_sb_url') || DEFAULT_SB_URL;
+      $('sbKey').value = localStorage.getItem('trpg_sb_key') || DEFAULT_SB_KEY;
+      $('roomCode').value = localStorage.getItem('trpg_room_code') || DEFAULT_ROOM_CODE;
+      $('actorName').value = localStorage.getItem('trpg_actor') || '';
+
+      $('actorName').addEventListener('input', (e) => {
+        localStorage.setItem('trpg_actor', e.target.value);
+      });
+
+      $('btnOpenSettings').onclick = () => openModal('modalSettings');
+      $('btnOpenGm').onclick = () => openModal('modalGm');
+      $('btnOpenLogs').onclick = () => openModal('modalLogs');
+      $('btnConnect').onclick = () => connectRoom({ silent: false });
+      $('btnVerifyGm').onclick = verifyGm;
+      $('btnSaveScene').onclick = saveScene;
+      $('btnUploadMap').onclick = uploadMap;
+      $('btnAddChar').onclick = addCharacter;
+      $('btnMainRoll').onclick = () => rollFormula($('diceFormula').value);
+      $('diceDisplay').onclick = () => rollFormula($('diceFormula').value);
+
+      $('mapSelect').addEventListener('change', async (e) => {
+        if (!isGM || !currentRoom) return;
+        const map = maps.find(m => m.id === e.target.value);
+        if (!map) return;
+        await sb.from('rooms').update({ current_map_url: map.image_url, updated_at: new Date().toISOString() }).eq('id', currentRoom.id);
+        await addLog('GM', 'map', `切換地圖為「${map.title}」`);
+      });
+
+      if ($('sbUrl').value && $('sbKey').value && $('roomCode').value) {
+        connectRoom({ silent: true });
+      }
+    });
   </script>
 </body>
 </html>
