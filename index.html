@@ -1192,12 +1192,19 @@
 
     async function resetGame() {
       if (!isGM || !currentRoom || !confirm('確定要重開遊戲嗎？這會清除所有紀錄，並重置目前地圖與情境文字。')) return;
-      const wipeChars = confirm('要「一併刪除所有角色卡」嗎？');
+      const wipeActiveChars = confirm('要「只清除目前場上的角色卡」嗎？（社員待選池會保留）');
       const tasks = [
-        sb.from('logs').delete().eq('room_id', currentRoom.id),
-        sb.from('rooms').update({ current_map_url: null, scene_note: '等待 GM 開始新遊戲', updated_at: new Date().toISOString() }).eq('id', currentRoom.id)
-      ];
-      if (wipeChars) tasks.push(sb.from('characters').delete().eq('room_id', currentRoom.id));
+    sb.from('logs').delete().eq('room_id', currentRoom.id),
+    sb.from('rooms').update({ current_map_url: null, scene_note: '等待 GM 開始新遊戲', updated_at: new Date().toISOString() }).eq('id', currentRoom.id)
+  ];
+  if (wipeActiveChars) {
+    tasks.push(
+      sb.from('characters')
+        .delete()
+        .eq('room_id', currentRoom.id)
+        .eq('is_active', true)
+    );
+  }
       await Promise.all(tasks);
       logs = [];
       resetDiceBox();
