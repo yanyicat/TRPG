@@ -69,6 +69,15 @@
       display: flex;
       gap: 8px;
       align-items: center;
+      flex-wrap: wrap;
+    }
+    .account-badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 5px;
+      background: var(--paper-2);
+      border: 1.5px solid var(--line);
     }
 
     button, input, select, textarea {
@@ -118,15 +127,8 @@
       justify-content: center;
     }
     @media (max-width: 980px) {
-      .stage {
-        grid-template-columns: 1fr;
-        gap: 16px;
-      }
-      .side-col {
-        flex-direction: row;
-        flex-wrap: wrap;
-        justify-content: center;
-      }
+      .stage { grid-template-columns: 1fr; gap: 16px; }
+      .side-col { flex-direction: row; flex-wrap: wrap; justify-content: center; }
       .char-card { width: 164px; }
     }
 
@@ -154,7 +156,6 @@
       border-color: var(--flash);
       box-shadow: 0 0 0 3px rgba(45, 138, 104, 0.25), var(--shadow);
     }
-    .char-card.inactive { opacity: 0.45; }
 
     .char-avatar-box {
       width: 100%;
@@ -167,6 +168,7 @@
       overflow: hidden;
       position: relative;
       border-radius: 4px;
+      cursor: pointer;
     }
     .char-avatar-box img {
       width: 100%;
@@ -176,63 +178,30 @@
       transition: transform 0.28s ease;
     }
     .char-card:hover .char-avatar-box img { transform: scale(1.05); }
-    .char-avatar-placeholder {
-      font-size: 28px;
-      font-weight: 600;
-      color: var(--muted);
-    }
+    .char-avatar-placeholder { font-size: 28px; font-weight: 600; color: var(--muted); }
     .char-name-tag {
       position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
+      bottom: 0; left: 0; right: 0;
       background: rgba(251, 245, 235, 0.94);
       border-top: 1.5px solid var(--line);
       text-align: center;
       font-size: 12px;
       font-weight: 700;
       padding: 3px 6px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
 
-    .char-stats {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
+    .char-stats { display: flex; flex-direction: column; gap: 5px; }
     .stat-line {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-      border-bottom: 1px dashed #c7b8a3;
-      padding-bottom: 3px;
-      gap: 6px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; border-bottom: 1px dashed #c7b8a3; padding-bottom: 3px; gap: 6px;
     }
     .stat-key { font-weight: 600; }
-    .stat-ctrl {
-      display: flex;
-      align-items: center;
-      gap: 3px;
-    }
-    .stat-val {
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      min-width: 24px;
-      text-align: right;
-    }
-    .stat-val.editable {
-      cursor: pointer;
-      text-decoration: underline dotted var(--muted);
-    }
-    .stat-ctrl button {
-      padding: 0 5px;
-      font-size: 11px;
-      border-radius: 3px;
-      line-height: 1.45;
-    }
+    .stat-ctrl { display: flex; align-items: center; gap: 3px; }
+    .stat-val { font-weight: 700; min-width: 24px; text-align: right; }
+    .stat-val.editable { cursor: pointer; text-decoration: underline dotted var(--muted); }
+    .stat-ctrl button { padding: 0 5px; font-size: 11px; border-radius: 3px; line-height: 1.45; }
+
     .char-bio {
       display: none;
       font-size: 11.5px;
@@ -246,7 +215,8 @@
       word-break: break-word;
     }
     .char-card.expanded .char-bio { display: block; }
-    .pool-item {
+
+    .pool-item, .acct-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -257,257 +227,78 @@
       background: #fffaf2;
       font-size: 12.5px;
     }
-    .char-card-actions {
-      display: flex;
-      gap: 4px;
-    }
-    .char-card-actions button {
-      flex: 1;
-      padding: 3px 6px;
-      font-size: 11px;
-    }
-    .gm-card-tools {
-      display: none;
-      gap: 4px;
-      justify-content: space-between;
-    }
+    .char-card-actions { display: flex; gap: 4px; }
+    .char-card-actions button { flex: 1; padding: 3px 6px; font-size: 11px; }
+    .gm-card-tools { display: none; gap: 4px; justify-content: space-between; }
     body.is-gm .gm-card-tools { display: flex; }
-    .gm-card-tools button {
-      padding: 2px 4px;
-      font-size: 11px;
-      flex: 1;
-    }
+    .gm-card-tools button { padding: 2px 4px; font-size: 11px; flex: 1; }
 
-    .center-col {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      width: 100%;
-    }
+    .center-col { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; width: 100%; }
     .map-frame {
-      width: 100%;
-      aspect-ratio: 16 / 10;
-      max-height: 58vh;
-      background: var(--paper);
-      border: 2px solid var(--line);
-      box-shadow: 5px 5px 0 var(--line);
-      border-radius: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      overflow: hidden;
+      width: 100%; aspect-ratio: 16 / 10; max-height: 58vh;
+      background: var(--paper); border: 2px solid var(--line); box-shadow: 5px 5px 0 var(--line);
+      border-radius: 6px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden;
     }
     .map-frame::after {
-      content: "";
-      position: absolute;
-      inset: 6px;
-      border: 1px dashed rgba(40, 35, 30, 0.25);
-      pointer-events: none;
-      border-radius: 3px;
+      content: ""; position: absolute; inset: 6px;
+      border: 1px dashed rgba(40, 35, 30, 0.25); pointer-events: none; border-radius: 3px;
     }
-    .map-frame img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      display: block;
-      transition: opacity 0.25s ease;
-    }
-    .map-empty {
-      font-size: 28px;
-      color: var(--muted);
-      letter-spacing: 0.28em;
-    }
+    .map-frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .map-empty { font-size: 28px; color: var(--muted); letter-spacing: 0.28em; }
     .scene-caption {
-      width: 100%;
-      text-align: center;
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--ink);
-      min-height: 28px;
-      padding: 5px 14px;
-      background: rgba(251, 245, 235, 0.75);
-      border: 1.5px solid var(--line);
-      border-radius: 999px;
+      width: 100%; text-align: center; font-size: 14px; font-weight: 500;
+      padding: 5px 14px; background: rgba(251, 245, 235, 0.75); border: 1.5px solid var(--line); border-radius: 999px;
     }
 
-    .dice-dock {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 20px;
-      flex-wrap: wrap;
-      margin-top: 2px;
-    }
+    .dice-dock { display: flex; align-items: center; justify-content: center; gap: 20px; flex-wrap: wrap; margin-top: 2px; }
     .dice-box {
-      width: 104px;
-      height: 104px;
-      border: 2px solid var(--line);
-      box-shadow: var(--shadow);
-      border-radius: 10px;
-      background: var(--paper);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      cursor: pointer;
-      user-select: none;
-      transition: border-color 0.2s, transform 0.12s;
+      width: 104px; height: 104px; border: 2px solid var(--line); box-shadow: var(--shadow);
+      border-radius: 10px; background: var(--paper); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; position: relative; cursor: pointer; user-select: none;
     }
     .dice-box.rolling { transform: rotate(-4deg) scale(1.04); }
     .dice-box.crit { border-color: var(--crit); box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.22), var(--shadow); }
     .dice-box.fumble { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(140, 59, 50, 0.24), var(--shadow); }
-    .dice-value {
-      font-size: 34px;
-      font-weight: 800;
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-    }
-    .dice-sub {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 5px;
-    }
+    .dice-value { font-size: 34px; font-weight: 800; line-height: 1; }
+    .dice-sub { font-size: 11px; color: var(--muted); margin-top: 5px; }
     .dice-badge {
-      position: absolute;
-      top: -9px;
-      right: -8px;
-      font-size: 10px;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 999px;
-      border: 1.5px solid var(--line);
-      background: var(--paper);
-      display: none;
+      position: absolute; top: -9px; right: -8px; font-size: 10px; font-weight: 700;
+      padding: 2px 6px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--paper); display: none;
     }
     .dice-box.crit .dice-badge { display: block; background: var(--crit); color: #fff; border-color: var(--crit); }
     .dice-box.fumble .dice-badge { display: block; background: var(--danger); color: #fff; border-color: var(--danger); }
 
     .roll-circle {
-      width: 82px;
-      height: 82px;
-      border-radius: 50%;
-      border: 2px solid var(--line);
-      box-shadow: var(--shadow);
-      background: var(--paper);
-      font-size: 16px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
+      width: 82px; height: 82px; border-radius: 50%; border: 2px solid var(--line);
+      box-shadow: var(--shadow); background: var(--paper); font-size: 16px; font-weight: 700; cursor: pointer;
     }
     .roll-circle:hover { background: #e8dac5; }
-
-    .dice-quick {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .dice-quick-row {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-    .ticker-wrap {
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      align-items: center;
-      min-height: 40px;
-    }
-    .ticker-line {
-      font-size: 12.5px;
-      color: var(--muted);
-      text-align: center;
-      font-variant-numeric: tabular-nums;
-    }
-    .ticker-line:first-child {
-      color: var(--ink);
-      font-weight: 600;
-    }
+    .dice-quick { display: flex; flex-direction: column; gap: 6px; }
+    .dice-quick-row { display: flex; gap: 6px; align-items: center; }
+    .ticker-wrap { width: 100%; display: flex; flex-direction: column; gap: 3px; align-items: center; min-height: 40px; }
+    .ticker-line { font-size: 12.5px; color: var(--muted); text-align: center; }
+    .ticker-line:first-child { color: var(--ink); font-weight: 600; }
 
     .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(30, 27, 24, 0.48);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 100;
+      position: fixed; inset: 0; background: rgba(30, 27, 24, 0.48);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      width: 100%;
-      max-width: 470px;
-      max-height: 86vh;
-      overflow-y: auto;
-      background: var(--paper);
-      border: 2px solid var(--line);
-      box-shadow: 6px 6px 0 var(--line);
-      border-radius: 6px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+      width: 100%; max-width: 480px; max-height: 86vh; overflow-y: auto;
+      background: var(--paper); border: 2px solid var(--line); box-shadow: 6px 6px 0 var(--line);
+      border-radius: 6px; padding: 16px; display: flex; flex-direction: column; gap: 12px;
     }
-    .modal-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1.5px solid var(--line);
-      padding-bottom: 8px;
-      font-weight: 700;
-    }
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid var(--line); padding-bottom: 8px; font-weight: 700; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
     .field label { font-size: 12px; color: var(--muted); }
     .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .log-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      max-height: 360px;
-      overflow-y: auto;
-    }
-    .log-row {
-      padding: 7px 9px;
-      border: 1px solid #d4c6b2;
-      border-radius: 4px;
-      background: #fffaf2;
-      font-size: 13px;
-    }
-    .notice-inline {
-      font-size: 12px;
-      color: var(--muted);
-      line-height: 1.45;
-    }
-    .gm-danger-zone {
-      border-top: 1px dashed var(--line);
-      padding-top: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    details.gm-conn {
-      border: 1px dashed var(--line);
-      padding: 8px 10px;
-      border-radius: 4px;
-      background: var(--paper-2);
-    }
-    details.gm-conn summary {
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 600;
-    }
+    .log-list { display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow-y: auto; }
+    .log-row { padding: 7px 9px; border: 1px solid #d4c6b2; border-radius: 4px; background: #fffaf2; font-size: 13px; }
+    .notice-inline { font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .gm-danger-zone { border-top: 1px dashed var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    details.gm-conn { border: 1px dashed var(--line); padding: 8px 10px; border-radius: 4px; background: var(--paper-2); }
+    details.gm-conn summary { cursor: pointer; font-size: 13px; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -517,6 +308,9 @@
       <span id="roomTitle">ACGN TRPG</span>
     </div>
     <div class="header-right">
+      <span id="accountBadge" class="account-badge" style="display:none;"></span>
+      <button id="btnOpenAuth">登入</button>
+      <button id="btnLogoutAccount" style="display:none;">登出</button>
       <button id="btnOpenCreateChar">創角</button>
       <button id="btnOpenLogs">紀錄</button>
       <button id="btnOpenGm">GM</button>
@@ -547,11 +341,11 @@
           <div class="dice-quick">
             <div class="dice-quick-row">
               <input id="actorName" placeholder="你的角色名" style="width:126px" />
-              <input id="diceFormula" value="1d100" style="width:82px" />
+              <input id="diceFormula" value="1d20" style="width:82px" />
             </div>
             <div class="dice-quick-row">
-              <button onclick="setAndRoll('1d100')">1d100</button>
               <button onclick="setAndRoll('1d20')">1d20</button>
+              <button onclick="setAndRoll('1d100')">1d100</button>
               <button onclick="setAndRoll('1d6')">1d6</button>
             </div>
           </div>
@@ -564,6 +358,33 @@
     </div>
   </main>
 
+  <!-- 社員帳號登入／註冊彈窗 -->
+  <div id="modalAuth" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span>社員帳號（永久記住，可登出）</span>
+        <button onclick="closeModal('modalAuth')">關閉</button>
+      </div>
+      <div class="field">
+        <label>帳號（簡單幾位數或學號／代號，例如 1042）</label>
+        <input id="authCodeInput" placeholder="輸入帳號" autocomplete="username" />
+      </div>
+      <div class="field">
+        <label>密碼</label>
+        <input id="authPasswordInput" type="password" placeholder="輸入密碼" autocomplete="current-password" />
+      </div>
+      <div class="field" id="registerNameField">
+        <label>顯示暱稱（首次註冊用）</label>
+        <input id="authDisplayNameInput" placeholder="例如：小晴" />
+      </div>
+      <div class="row">
+        <button class="primary" id="btnLoginAccount" style="flex:1">登入</button>
+        <button id="btnRegisterAccount" style="flex:1">註冊新帳號</button>
+      </div>
+      <div class="notice-inline">登入後只能修改自己名下角色卡的「描述」與「頭貼」；數值、上下場與刪帳號由 GM 掌控。</div>
+    </div>
+  </div>
+
   <!-- 玩家創角彈窗 -->
   <div id="modalCreateChar" class="modal-backdrop">
     <div class="modal">
@@ -573,15 +394,15 @@
       </div>
       <div class="field">
         <label>角色名稱</label>
-        <input id="playerCharName" placeholder="" />
+        <input id="playerCharName" placeholder="例如：艾琳" />
       </div>
       <div class="field">
         <label>初始數值（逗號分隔）</label>
-        <input id="playerCharStats" placeholder="智力、敏捷......" />
+        <input id="playerCharStats" placeholder="HP:100,AC:16,SAN:60" />
       </div>
       <div class="field">
         <label>外貌／角色描述</label>
-        <textarea id="playerCharBio" rows="3" placeholder=""></textarea>
+        <textarea id="playerCharBio" rows="3" placeholder="身高、髮色、服裝特徵、個性或背景設定..."></textarea>
       </div>
       <div class="field">
         <label>頭像／立繪（可選）</label>
@@ -591,6 +412,7 @@
     </div>
   </div>
 
+  <!-- GM 面板 -->
   <div id="modalGm" class="modal-backdrop">
     <div class="modal">
       <div class="modal-head">
@@ -611,6 +433,16 @@
         <div class="field">
           <label>待選角色池（玩家已創立，點「上場」加入遊戲）</label>
           <div id="pendingPool" style="display:flex; flex-direction:column; gap:6px;"></div>
+        </div>
+        <div class="field">
+          <label>社員帳號管理（可新增或刪除帳號，防非社團成員）</label>
+          <div class="row">
+            <input id="gmNewAcctCode" placeholder="帳號" style="width:90px" />
+            <input id="gmNewAcctName" placeholder="暱稱" style="width:90px" />
+            <input id="gmNewAcctPass" type="password" placeholder="初始密碼" style="flex:1" />
+            <button class="primary" id="btnGmCreateAccount">建號</button>
+          </div>
+          <div id="accountList" style="display:flex; flex-direction:column; gap:6px;"></div>
         </div>
         <div class="field">
           <label>切換現有地圖</label>
@@ -671,7 +503,6 @@
           </div>
         </details>
 
-        <div class="notice-inline">社員可直接點「圖」上傳頭像；GM 解鎖後可點數值直接改寫、用 -5/-10 快扣，或用 +欄 套用到全體角色。</div>
         <button onclick="logoutGm()">離開 GM 模式</button>
       </div>
     </div>
@@ -695,15 +526,17 @@
 
     let sb = null;
     let channel = null;
+    let pollTimer = null;
+    let rollAnimTimer = null;
     let currentRoom = null;
     let maps = [];
     let characters = [];
+    let accounts = [];
     let logs = [];
+    let currentAccount = null;
     let isGM = false;
     let isConnecting = false;
     let pendingAvatarCharId = null;
-    let rollAnimTimer = null;
-    let pollTimer = null;
     const expandedIds = new Set();
 
     const $ = (id) => document.getElementById(id);
@@ -729,6 +562,162 @@
       return { url, key, code };
     }
 
+    async function hashPassword(code, password) {
+      const enc = new TextEncoder();
+      const buf = await crypto.subtle.digest('SHA-256', enc.encode(`${code}:${password}`));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function saveAccountSession(acct) {
+      currentAccount = acct;
+      if (acct) {
+        localStorage.setItem('trpg_account_session', JSON.stringify({
+          id: acct.id,
+          room_id: acct.room_id,
+          account_code: acct.account_code,
+          display_name: acct.display_name,
+          role: acct.role
+        }));
+        if (acct.display_name && !$('actorName').value.trim()) {
+          $('actorName').value = acct.display_name;
+          localStorage.setItem('trpg_actor', acct.display_name);
+        }
+      } else {
+        localStorage.removeItem('trpg_account_session');
+      }
+      renderAccountUi();
+      renderCharacters();
+    }
+
+    function renderAccountUi() {
+      if (currentAccount) {
+        $('accountBadge').style.display = 'inline-block';
+        $('accountBadge').textContent = `${currentAccount.display_name || currentAccount.account_code} (${currentAccount.account_code})`;
+        $('btnOpenAuth').style.display = 'none';
+        $('btnLogoutAccount').style.display = 'inline-block';
+      } else {
+        $('accountBadge').style.display = 'none';
+        $('btnOpenAuth').style.display = 'inline-block';
+        $('btnLogoutAccount').style.display = 'none';
+      }
+    }
+
+    async function restoreAccountSession() {
+      const raw = localStorage.getItem('trpg_account_session');
+      if (!raw || !currentRoom || !sb) return;
+      try {
+        const saved = JSON.parse(raw);
+        const { data } = await sb
+          .from('club_accounts')
+          .select('id, room_id, account_code, display_name, role')
+          .eq('id', saved.id)
+          .eq('room_id', currentRoom.id)
+          .maybeSingle();
+        if (data) saveAccountSession(data);
+        else saveAccountSession(null);
+      } catch {
+        saveAccountSession(null);
+      }
+    }
+
+    async function registerAccount() {
+      if (!currentRoom) return alert('尚未連線到房間');
+      const code = $('authCodeInput').value.trim();
+      const pass = $('authPasswordInput').value;
+      const displayName = ($('authDisplayNameInput').value.trim() || code);
+      if (!code || !pass) return alert('請輸入帳號與密碼');
+      const password_hash = await hashPassword(code, pass);
+      const { data, error } = await sb
+        .from('club_accounts')
+        .insert({ room_id: currentRoom.id, account_code: code, password_hash, display_name: displayName, role: 'member' })
+        .select('id, room_id, account_code, display_name, role')
+        .single();
+      if (error) return alert('註冊失敗（可能帳號已存在）：' + error.message);
+      $('authPasswordInput').value = '';
+      saveAccountSession(data);
+      closeModal('modalAuth');
+      await refreshAccounts();
+    }
+
+    async function loginAccount() {
+      if (!currentRoom) return alert('尚未連線到房間');
+      const code = $('authCodeInput').value.trim();
+      const pass = $('authPasswordInput').value;
+      if (!code || !pass) return alert('請輸入帳號與密碼');
+      const password_hash = await hashPassword(code, pass);
+      const { data, error } = await sb
+        .from('club_accounts')
+        .select('id, room_id, account_code, display_name, role')
+        .eq('room_id', currentRoom.id)
+        .eq('account_code', code)
+        .eq('password_hash', password_hash)
+        .maybeSingle();
+      if (error || !data) return alert('帳號或密碼錯誤');
+      $('authPasswordInput').value = '';
+      saveAccountSession(data);
+      closeModal('modalAuth');
+    }
+
+    function logoutAccount() {
+      saveAccountSession(null);
+    }
+
+    async function gmCreateAccount() {
+      if (!isGM || !currentRoom) return;
+      const code = $('gmNewAcctCode').value.trim();
+      const name = ($('gmNewAcctName').value.trim() || code);
+      const pass = $('gmNewAcctPass').value;
+      if (!code || !pass) return alert('請填寫帳號與初始密碼');
+      const password_hash = await hashPassword(code, pass);
+      const { error } = await sb.from('club_accounts').insert({
+        room_id: currentRoom.id, account_code: code, password_hash, display_name: name, role: 'member'
+      });
+      if (error) return alert('建號失敗：' + error.message);
+      $('gmNewAcctCode').value = '';
+      $('gmNewAcctName').value = '';
+      $('gmNewAcctPass').value = '';
+      await refreshAccounts();
+    }
+
+    async function gmDeleteAccount(acctId) {
+      if (!isGM || !currentRoom) return;
+      const acct = accounts.find(a => a.id === acctId);
+      if (!acct || !confirm(`確定刪除社員帳號「${acct.display_name || acct.account_code}」？`)) return;
+      await sb.from('characters').update({ owner_account_id: null }).eq('owner_account_id', acctId);
+      const { error } = await sb.from('club_accounts').delete().eq('id', acctId);
+      if (error) return alert('刪號失敗：' + error.message);
+      if (currentAccount?.id === acctId) saveAccountSession(null);
+      await refreshAccounts();
+      await refreshCharacters();
+    }
+
+    async function refreshAccounts() {
+      if (!currentRoom || !isGM) return;
+      const { data } = await sb
+        .from('club_accounts')
+        .select('id, room_id, account_code, display_name, role, created_at')
+        .eq('room_id', currentRoom.id)
+        .order('created_at', { ascending: true });
+      accounts = data || [];
+      renderAccounts();
+    }
+
+    function renderAccounts() {
+      if (!isGM) return;
+      $('accountList').innerHTML = accounts.length
+        ? accounts.map(a => `
+            <div class="acct-item">
+              <div><strong>${escapeHtml(a.display_name || a.account_code)}</strong> <span style="color:#6c6258">(${escapeHtml(a.account_code)})</span></div>
+              <button onclick="gmDeleteAccount('${a.id}')">刪除帳號</button>
+            </div>`).join('')
+        : '<div class="notice-inline">尚無社員帳號。</div>';
+    }
+
+    function canEditBioOrAvatar(c) {
+      if (isGM) return true;
+      return Boolean(currentAccount && c.owner_account_id && c.owner_account_id === currentAccount.id);
+    }
+
     function setGM(active) {
       isGM = active;
       document.body.classList.toggle('is-gm', active);
@@ -740,6 +729,7 @@
         $('sbUrl').value = localStorage.getItem('trpg_sb_url') || '';
         $('sbKey').value = localStorage.getItem('trpg_sb_key') || '';
         $('roomCode').value = localStorage.getItem('trpg_room_code') || DEFAULT_ROOM_CODE;
+        refreshAccounts();
       }
       renderCharacters();
       renderPendingPool();
@@ -807,6 +797,7 @@
         currentRoom = room;
         setConnError('');
         $('gmHintText').textContent = '';
+        await restoreAccountSession();
         await refreshAll();
         subscribeRealtime();
         startPollingFallback();
@@ -847,6 +838,7 @@
       renderCharacters();
       renderPendingPool();
       renderLogs();
+      if (isGM) await refreshAccounts();
       const latestDice = logs.find(l => l.type === 'dice' && l.detail?.total !== undefined);
       if (latestDice) applyDiceResult(latestDice.detail.total, latestDice.detail.formula, false, latestDice.detail);
     }
@@ -976,6 +968,8 @@
         : `<span class="char-avatar-placeholder">人</span>`;
 
       const expanded = expandedIds.has(c.id);
+      const editable = canEditBioOrAvatar(c);
+
       return `
         <div class="char-card ${expanded ? 'expanded' : ''}" data-char-id="${c.id}">
           <div class="char-avatar-box" onclick="toggleExpand('${c.id}')" title="點擊展開/收合角色描述">
@@ -986,7 +980,8 @@
           <div class="char-bio">${escapeHtml(c.bio || '尚無外貌或設定描述。')}</div>
           <div class="char-card-actions">
             <button onclick="toggleExpand('${c.id}')">${expanded ? '收合' : '描述'}</button>
-            <button onclick="triggerAvatarUpload('${c.id}')" title="上傳角色頭像">圖</button>
+            ${editable ? `<button onclick="editCharBio('${c.id}')" title="編輯外貌或描述">改述</button>` : ''}
+            ${editable ? `<button onclick="triggerAvatarUpload('${c.id}')" title="上傳角色頭像">圖</button>` : ''}
           </div>
           <div class="gm-card-tools">
             <button onclick="addStatField('${c.id}')" title="新增數值欄位">+欄</button>
@@ -1002,8 +997,24 @@
       renderCharacters();
     }
 
+    async function editCharBio(charId) {
+      if (!currentRoom) return openModal('modalGm');
+      const char = characters.find(c => c.id === charId);
+      if (!char) return;
+      if (!canEditBioOrAvatar(char)) return alert('只能修改自己名下角色卡的描述');
+      const nextBio = prompt(`編輯「${char.name}」的外貌／角色描述：`, char.bio || '');
+      if (nextBio === null) return;
+      const { error } = await sb.from('characters').update({ bio: nextBio.trim(), updated_at: new Date().toISOString() }).eq('id', charId);
+      if (error) return alert('更新描述失敗：' + error.message);
+      expandedIds.add(charId);
+      const actor = currentAccount?.display_name || $('actorName').value.trim() || (isGM ? 'GM' : '團員');
+      await addLog(actor, 'stat', `更新了「${char.name}」的角色描述`);
+      await refreshCharacters();
+    }
+
     async function submitPlayerCharacter() {
       if (!currentRoom) return alert('尚未連線到房間');
+      if (!currentAccount && !isGM) return alert('請先登入社員帳號再創角');
       const name = $('playerCharName').value.trim();
       if (!name) return alert('請輸入角色名稱');
       const stats = parseStatsInput($('playerCharStats').value || 'HP:100,AC:15');
@@ -1018,12 +1029,14 @@
         avatar_url = sb.storage.from('trpg-assets').getPublicUrl(path).data.publicUrl;
       }
       const { error } = await sb.from('characters').insert({
-        room_id: currentRoom.id, name, stats, bio, avatar_url, is_active: false, sort_order: characters.length
+        room_id: currentRoom.id,
+        owner_account_id: currentAccount?.id || null,
+        name, stats, bio, avatar_url, is_active: false, sort_order: characters.length
       });
       if (error) return alert('送出失敗：' + error.message);
       $('actorName').value = name;
       localStorage.setItem('trpg_actor', name);
-      await addLog(name, 'stat', '提交了角色卡，等待 GM 選取上場');
+      await addLog(currentAccount?.display_name || name, 'stat', `提交了角色卡「${name}」，等待 GM 選取上場`);
       $('playerCharName').value = '';
       $('playerCharStats').value = '';
       $('playerCharBio').value = '';
@@ -1041,10 +1054,9 @@
     }
 
     function triggerAvatarUpload(charId) {
-      if (!currentRoom) {
-        $('gmHintText').textContent = '尚未連線到房間，請先解鎖 GM 面板檢查連線設定。';
-        return openModal('modalGm');
-      }
+      if (!currentRoom) return openModal('modalGm');
+      const char = characters.find(c => c.id === charId);
+      if (!char || !canEditBioOrAvatar(char)) return alert('只能修改自己名下角色卡的頭貼');
       pendingAvatarCharId = charId;
       avatarInput.value = '';
       avatarInput.click();
@@ -1054,15 +1066,16 @@
       const file = avatarInput.files[0];
       const charId = pendingAvatarCharId;
       if (!file || !charId || !currentRoom) return;
+      const char = characters.find(c => c.id === charId);
+      if (!char || !canEditBioOrAvatar(char)) return alert('只能修改自己名下角色卡的頭貼');
       const ext = (file.name.split('.').pop() || 'png').toLowerCase();
       const path = `${currentRoom.id}/avatars/${charId}-${Date.now()}.${ext}`;
       const { error } = await sb.storage.from('trpg-assets').upload(path, file, { upsert: true });
       if (error) return alert('頭像上傳失敗：' + error.message);
       const { data: pub } = sb.storage.from('trpg-assets').getPublicUrl(path);
-      const char = characters.find(c => c.id === charId);
       await sb.from('characters').update({ avatar_url: pub.publicUrl, updated_at: new Date().toISOString() }).eq('id', charId);
-      const actor = $('actorName').value.trim() || (isGM ? 'GM' : '團員');
-      await addLog(actor, 'stat', `更新了「${char?.name || '角色'}」的頭像`);
+      const actor = currentAccount?.display_name || $('actorName').value.trim() || (isGM ? 'GM' : '團員');
+      await addLog(actor, 'stat', `更新了「${char.name}」的頭像`);
       await refreshCharacters();
     });
 
@@ -1104,18 +1117,11 @@
 
     async function addCharactersBatch() {
       if (!isGM || !currentRoom) return;
-      const names = $('newCharNames').value
-        .split(/[\n,，]+/)
-        .map(s => s.trim())
-        .filter(Boolean);
+      const names = $('newCharNames').value.split(/[\n,，]+/).map(s => s.trim()).filter(Boolean);
       if (!names.length) return alert('請輸入至少一個角色名稱');
       const stats = parseStatsInput($('newCharStats').value || 'HP:100');
       const rows = names.map((name, i) => ({
-        room_id: currentRoom.id,
-        name,
-        stats,
-        sort_order: characters.length + i,
-        is_active: true
+        room_id: currentRoom.id, name, stats, sort_order: characters.length + i, is_active: true
       }));
       const { error } = await sb.from('characters').insert(rows);
       if (error) return alert('新增失敗：' + error.message);
@@ -1159,25 +1165,12 @@
       if (valRaw === null) return;
       const num = Number(valRaw);
       const val = Number.isNaN(num) ? valRaw : num;
-      const applyAll = confirm('要讓「全部角色」都出現這個數值欄嗎？\n（按確定＝全部角色；按取消＝只加在這位角色）');
-
-      if (applyAll) {
-        await Promise.all(characters.map(c => {
-          const stats = { ...(c.stats || {}), [key.trim()]: val };
-          return sb.from('characters').update({ stats, updated_at: new Date().toISOString() }).eq('id', c.id);
-        }));
-        await addLog('GM', 'stat', `全體新增數值欄「${key.trim()} = ${val}」`);
-      } else {
-        const stats = { ...(char.stats || {}), [key.trim()]: val };
-        await sb.from('characters').update({ stats, updated_at: new Date().toISOString() }).eq('id', charId);
-      }
-    }
-
-    async function toggleActive(charId) {
-      if (!isGM) return;
-      const char = characters.find(c => c.id === charId);
-      if (!char) return;
-      await sb.from('characters').update({ is_active: !char.is_active }).eq('id', charId);
+      const applyAll = confirm('要讓「全部角色」都出現這個數值欄嗎？');
+      const targets = applyAll ? characters : characters.filter(c => c.id === charId);
+      await Promise.all(targets.map(c =>
+        sb.from('characters').update({ stats: { ...(c.stats || {}), [key.trim()]: val }, updated_at: new Date().toISOString() }).eq('id', c.id)
+      ));
+      await addLog('GM', 'stat', applyAll ? `全體新增數值欄「${key.trim()} = ${val}」` : `${char.name} 新增數值欄「${key.trim()}」`);
     }
 
     async function deleteCharacter(charId) {
@@ -1189,8 +1182,7 @@
     }
 
     async function clearLogs() {
-      if (!isGM || !currentRoom) return;
-      if (!confirm('確定要清除這個房間的所有紀錄嗎？')) return;
+      if (!isGM || !currentRoom || !confirm('確定要清除這個房間的所有紀錄嗎？')) return;
       const { error } = await sb.from('logs').delete().eq('room_id', currentRoom.id);
       if (error) return alert('清除紀錄失敗：' + error.message);
       logs = [];
@@ -1199,21 +1191,14 @@
     }
 
     async function resetGame() {
-      if (!isGM || !currentRoom) return;
-      if (!confirm('確定要重開遊戲嗎？這會清除所有紀錄，並重置目前地圖與情境文字。')) return;
-      const wipeChars = confirm('要「一併刪除所有角色卡」嗎？\n（按確定＝刪除所有角色；按取消＝保留角色卡）');
+      if (!isGM || !currentRoom || !confirm('確定要重開遊戲嗎？這會清除所有紀錄，並重置目前地圖與情境文字。')) return;
+      const wipeChars = confirm('要「一併刪除所有角色卡」嗎？');
       const tasks = [
         sb.from('logs').delete().eq('room_id', currentRoom.id),
-        sb.from('rooms').update({
-          current_map_url: null,
-          scene_note: '等待 GM 開始新遊戲',
-          updated_at: new Date().toISOString()
-        }).eq('id', currentRoom.id)
+        sb.from('rooms').update({ current_map_url: null, scene_note: '等待 GM 開始新遊戲', updated_at: new Date().toISOString() }).eq('id', currentRoom.id)
       ];
       if (wipeChars) tasks.push(sb.from('characters').delete().eq('room_id', currentRoom.id));
-      const results = await Promise.all(tasks);
-      const err = results.find(r => r.error)?.error;
-      if (err) return alert('重開遊戲失敗：' + err.message);
+      await Promise.all(tasks);
       logs = [];
       resetDiceBox();
       await refreshAll();
@@ -1267,27 +1252,20 @@
       }, 50);
     }
 
-    function setAndRoll(f) {
-      $('diceFormula').value = f;
-      rollFormula(f);
-    }
+    function setAndRoll(f) { $('diceFormula').value = f; rollFormula(f); }
 
     async function rollFormula(formula) {
-      if (!currentRoom) {
-        $('gmHintText').textContent = '尚未連線到房間，請先解鎖 GM 面板檢查連線設定。';
-        return openModal('modalGm');
-      }
-      const actor = $('actorName').value.trim() || (isGM ? 'GM' : '團員');
+      if (!currentRoom) return openModal('modalGm');
+      const actor = currentAccount?.display_name || $('actorName').value.trim() || (isGM ? 'GM' : '團員');
       const match = formula.trim().toLowerCase().match(/^(\d+)d(\d+)([+-]\d+)?$/);
-      if (!match) return alert('格式範例：1d100、1d20、2d6+3');
+      if (!match) return alert('格式範例：1d20、1d20+5、1d100');
       const count = Math.min(Number(match[1]), 50);
       const sides = Math.min(Number(match[2]), 1000);
       const mod = Number(match[3] || 0);
       const rolls = Array.from({ length: count }, () => Math.floor(Math.random() * sides) + 1);
       const total = rolls.reduce((a, b) => a + b, 0) + mod;
-      const modText = mod ? (mod > 0 ? `+${mod}` : `${mod}`) : '';
       const detail = { formula, rolls, natural: rolls[0], mod, total };
-      const msg = `${formula} → [${rolls.join(', ')}]${modText} = ${total}`;
+      const msg = `${formula} → [${rolls.join(', ')}]${mod ? (mod > 0 ? `+${mod}` : mod) : ''} = ${total}`;
       animateDiceTo(total, formula, detail);
       await addLog(actor, 'dice', msg, detail);
     }
@@ -1302,8 +1280,7 @@
     }
 
     function renderLogs() {
-      const topTwo = logs.slice(0, 2);
-      $('tickerWrap').innerHTML = topTwo
+      $('tickerWrap').innerHTML = logs.slice(0, 2)
         .map(l => `<div class="ticker-line">${escapeHtml(l.actor_name)}：${escapeHtml(l.message)}</div>`)
         .join('');
       $('logList').innerHTML = logs.length
@@ -1319,16 +1296,17 @@
     function escapeHtml(s) {
       return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     }
-    function escapeAttr(s) {
-      return String(s).replace(/'/g, "\\'");
-    }
+    function escapeAttr(s) { return String(s).replace(/'/g, "\\'"); }
 
     window.addEventListener('DOMContentLoaded', () => {
       $('actorName').value = localStorage.getItem('trpg_actor') || '';
-      $('actorName').addEventListener('input', (e) => {
-        localStorage.setItem('trpg_actor', e.target.value);
-      });
+      $('actorName').addEventListener('input', e => localStorage.setItem('trpg_actor', e.target.value));
 
+      $('btnOpenAuth').onclick = () => openModal('modalAuth');
+      $('btnLogoutAccount').onclick = logoutAccount;
+      $('btnLoginAccount').onclick = loginAccount;
+      $('btnRegisterAccount').onclick = registerAccount;
+      $('btnGmCreateAccount').onclick = gmCreateAccount;
       $('btnOpenCreateChar').onclick = () => openModal('modalCreateChar');
       $('btnOpenGm').onclick = () => openModal('modalGm');
       $('btnOpenLogs').onclick = () => openModal('modalLogs');
