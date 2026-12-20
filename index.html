@@ -429,7 +429,6 @@
     </div>
   </main>
 
-  <!-- 社員帳號登入／註冊彈窗 -->
   <div id="modalAuth" class="modal-backdrop">
     <div class="modal">
       <div class="modal-head">
@@ -456,7 +455,6 @@
     </div>
   </div>
 
-  <!-- 玩家創角彈窗 -->
   <div id="modalCreateChar" class="modal-backdrop">
     <div class="modal">
       <div class="modal-head">
@@ -483,7 +481,6 @@
     </div>
   </div>
 
-  <!-- GM 面板 -->
   <div id="modalGm" class="modal-backdrop">
     <div class="modal">
       <div class="modal-head">
@@ -586,6 +583,20 @@
         <button onclick="closeModal('modalLogs')">關閉</button>
       </div>
       <div id="logList" class="log-list"></div>
+    </div>
+  </div>
+
+  <div id="chatDock" class="chat-dock">
+    <div id="chatToggle" class="chat-head" title="點擊展開或收合">
+      <span>聊天室</span>
+      <span id="chatToggleHint" style="font-size:11px; color:#6c6258;">收合</span>
+    </div>
+    <div class="chat-body">
+      <div id="chatList" class="chat-list"></div>
+      <div class="chat-form">
+        <input id="chatInput" placeholder="輸入訊息..." />
+        <button class="primary" id="btnSendChat">送出</button>
+      </div>
     </div>
   </div>
 
@@ -975,6 +986,7 @@
         animateDiceTo(logs[0].detail.total, logs[0].detail.formula, logs[0].detail);
       }
     }
+
     function renderChat() {
       const box = $('chatList');
       if (!box) return;
@@ -989,20 +1001,7 @@
         : '<div class="notice-inline">尚無訊息。</div>';
       box.scrollTop = box.scrollHeight;
     }
-function renderLogs() {
-      $('tickerWrap').innerHTML = logs.filter(l => l.type !== 'chat').slice(0, 2)
-        .map(l => `<div class="ticker-line">${escapeHtml(l.actor_name)}：${escapeHtml(l.message)}</div>`)
-        .join('');
-      $('logList').innerHTML = logs.length
-        ? logs.map(l => `
-            <div class="log-row">
-              <strong>${escapeHtml(l.actor_name)}</strong>
-              <span style="color:#6c6258;font-size:11px"> ${new Date(l.created_at).toLocaleTimeString()}</span>
-              <div>${escapeHtml(l.message)}</div>
-            </div>`).join('')
-        : '<div class="notice-inline">目前沒有紀錄。</div>';
-      renderChat();
-    }
+
     async function sendChatMessage() {
       if (!currentRoom) return alert('尚未連線到房間');
       const input = $('chatInput');
@@ -1302,22 +1301,22 @@ function renderLogs() {
       if (!isGM || !currentRoom || !confirm('確定要重開遊戲嗎？這會清除所有紀錄，並重置目前地圖與情境文字。')) return;
       const wipeActiveChars = confirm('要「只清除目前場上的角色卡」嗎？（社員待選池會保留）');
       const tasks = [
-    sb.from('logs').delete().eq('room_id', currentRoom.id),
-    sb.from('rooms').update({ current_map_url: null, scene_note: '等待 GM 開始新遊戲', updated_at: new Date().toISOString() }).eq('id', currentRoom.id)
-  ];
-  if (wipeActiveChars) {
-    tasks.push(
-      sb.from('characters')
-        .delete()
-        .eq('room_id', currentRoom.id)
-        .eq('is_active', true)
-    );
-  }
+        sb.from('logs').delete().eq('room_id', currentRoom.id),
+        sb.from('rooms').update({ current_map_url: null, scene_note: '等待 GM 開始新遊戲', updated_at: new Date().toISOString() }).eq('id', currentRoom.id)
+      ];
+      if (wipeActiveChars) {
+        tasks.push(
+          sb.from('characters')
+            .delete()
+            .eq('room_id', currentRoom.id)
+            .eq('is_active', true)
+        );
+      }
       await Promise.all(tasks);
       logs = [];
       resetDiceBox();
       await refreshAll();
-      await addLog('GM', 'system', wipeChars ? '已重開遊戲（含清除角色卡）' : '已重開遊戲（保留角色卡）');
+      await addLog('GM', 'system', wipeActiveChars ? '已重開遊戲（含清除場上角色卡，保留待選池）' : '已重開遊戲（保留角色卡）');
       closeModal('modalGm');
     }
 
@@ -1395,7 +1394,7 @@ function renderLogs() {
     }
 
     function renderLogs() {
-      $('tickerWrap').innerHTML = logs.slice(0, 2)
+      $('tickerWrap').innerHTML = logs.filter(l => l.type !== 'chat').slice(0, 2)
         .map(l => `<div class="ticker-line">${escapeHtml(l.actor_name)}：${escapeHtml(l.message)}</div>`)
         .join('');
       $('logList').innerHTML = logs.length
@@ -1406,6 +1405,7 @@ function renderLogs() {
               <div>${escapeHtml(l.message)}</div>
             </div>`).join('')
         : '<div class="notice-inline">目前沒有紀錄。</div>';
+      renderChat();
     }
 
     function escapeHtml(s) {
@@ -1458,20 +1458,6 @@ function renderLogs() {
 
       connectRoom({ silent: true });
     });
-    <!-- 右下角常駐聊天室 -->
-  <div id="chatDock" class="chat-dock">
-    <div id="chatToggle" class="chat-head" title="點擊展開或收合">
-      <span>聊天室</span>
-      <span id="chatToggleHint" style="font-size:11px; color:#6c6258;">收合</span>
-    </div>
-    <div class="chat-body">
-      <div id="chatList" class="chat-list"></div>
-      <div class="chat-form">
-        <input id="chatInput" placeholder="輸入訊息..." />
-        <button class="primary" id="btnSendChat">送出</button>
-      </div>
-    </div>
-  </div>
   </script>
 </body>
 </html>
