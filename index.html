@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ACGN TRPG 跑團空間</title>
+  <title>ACGN TRPG </title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -451,18 +451,38 @@
     }
 
     /* Responsive Mobile */
-    @media (max-width: 980px) {
+@media (max-width: 980px) {
+      header {
+        height: auto;
+        min-height: 52px;
+        padding: 6px 10px;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .header-left {
+        gap: 6px;
+      }
+      .room-title {
+        font-size: 14px;
+      }
+      .header-right {
+        width: 100%;
+        justify-content: flex-start;
+        gap: 5px;
+      }
+      .header-right button,
+      .account-badge {
+        padding: 3px 7px;
+        font-size: 11.5px;
+      }
       .workspace {
-        display: block;
-        min-height: calc(100vh - 54px - 52px);
+        min-height: calc(100vh - 102px - 52px);
         padding-bottom: 58px;
       }
-      .resizer { display: none; }
       .pane, .chat-pane {
-        display: none;
-        height: calc(100vh - 54px - 52px);
-        border-left: none;
+        height: calc(100vh - 102px - 52px);
       }
+    }
       body[data-mobile-tab="scene"] #centerPane { display: flex; }
       body[data-mobile-tab="chars"] #leftPane { display: flex; }
       body[data-mobile-tab="chat"] #chatPane { display: flex; }
