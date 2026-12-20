@@ -662,22 +662,22 @@
       </div>
       <div class="field">
         <label>角色名稱 *</label>
-        <input id="playerCharName" placeholder="例如：榛葉" />
+        <input id="playerCharName" placeholder="" />
       </div>
       <div class="field">
         <label>基礎數值（可自訂）</label>
         <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);">
           <div><label>HP</label><input id="pcHP" type="number" value="100" style="width:100%;" /></div>
-          <div><label>SAN</label><input id="pcSAN" type="number" value="60" style="width:100%;" /></div>
-          <div><label>MP</label><input id="pcMP" type="number" value="50" style="width:100%;" /></div>
-          <div><label>STR</label><input id="pcSTR" type="number" value="10" style="width:100%;" /></div>
-          <div><label>DEX</label><input id="pcDEX" type="number" value="10" style="width:100%;" /></div>
-          <div><label>INT</label><input id="pcINT" type="number" value="10" style="width:100%;" /></div>
+          <div><label>MP</label><input id="pcSAN" type="number" value="60" style="width:100%;" /></div>
+          <div><label>AC</label><input id="pcMP" type="number" value="50" style="width:100%;" /></div>
+          <div><label>LUK</label></label><input id="pcSTR" type="number" value="10" style="width:100%;" /></div>
+          <div><label>希望</label><input id="pcDEX" type="number" value="10" style="width:100%;" /></div>
+          <div><label>恐懼</label><input id="pcINT" type="number" value="10" style="width:100%;" /></div>
         </div>
       </div>
       <div class="field">
         <label>初始物品／裝備（逗號分隔）</label>
-        <input id="playerCharItems" placeholder="例如：手電筒, 舊日記, 急救包" />
+        <input id="playerCharItems" placeholder="例如：船錨, 日記, 鍋鏟" />
       </div>
       <div class="field">
         <label>外貌／角色設定</label>
@@ -719,7 +719,7 @@
       <div id="gmControlsBox" style="display:none;flex-direction:column;gap:12px;">
         <div class="field">
           <label>場景切換與狀態</label>
-          <input id="sceneTitleInput" placeholder="場景名稱（例：舊站台地下一樓）" />
+          <input id="sceneTitleInput" placeholder="場景名稱" />
           <input id="sceneInput" placeholder="本幕目標或情境提示" />
           <div class="row">
             <select id="mapSelect" style="flex:1;"></select>
