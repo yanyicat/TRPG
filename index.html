@@ -299,6 +299,77 @@
     .gm-danger-zone { border-top: 1px dashed var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
     details.gm-conn { border: 1px dashed var(--line); padding: 8px 10px; border-radius: 4px; background: var(--paper-2); }
     details.gm-conn summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+    .chat-dock {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      width: 280px;
+      max-width: calc(100vw - 24px);
+      background: var(--paper);
+      border: 2px solid var(--line);
+      box-shadow: 4px 4px 0 var(--line);
+      border-radius: 6px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .chat-dock.collapsed .chat-body { display: none; }
+    .chat-head {
+      padding: 6px 10px;
+      background: var(--paper-2);
+      border-bottom: 1.5px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+    }
+    .chat-dock.collapsed .chat-head { border-bottom: none; }
+    .chat-body {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .chat-list {
+      height: 190px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-right: 2px;
+    }
+    .chat-msg {
+      padding: 5px 7px;
+      border: 1px solid #d4c6b2;
+      border-radius: 4px;
+      background: #fffaf2;
+      font-size: 12px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .chat-form {
+      display: flex;
+      gap: 5px;
+    }
+    .chat-form input {
+      flex: 1;
+      min-width: 0;
+      font-size: 12px;
+      padding: 4px 8px;
+    }
+    .chat-form button {
+      font-size: 12px;
+      padding: 4px 9px;
+      white-space: nowrap;
+    }
+    @media (max-width: 980px) {
+      .stage-wrap { padding-bottom: 72px; }
+      .chat-dock { right: 10px; bottom: 10px; width: 250px; }
+    }
   </style>
 </head>
 <body>
@@ -904,6 +975,43 @@
         animateDiceTo(logs[0].detail.total, logs[0].detail.formula, logs[0].detail);
       }
     }
+    function renderChat() {
+      const box = $('chatList');
+      if (!box) return;
+      const chats = logs.filter(l => l.type === 'chat').slice().reverse();
+      box.innerHTML = chats.length
+        ? chats.map(l => `
+            <div class="chat-msg">
+              <strong>${escapeHtml(l.actor_name)}</strong>
+              <span style="color:#6c6258;font-size:10px"> ${new Date(l.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+              <div style="white-space:pre-wrap;">${escapeHtml(l.message)}</div>
+            </div>`).join('')
+        : '<div class="notice-inline">尚無訊息。</div>';
+      box.scrollTop = box.scrollHeight;
+    }
+function renderLogs() {
+      $('tickerWrap').innerHTML = logs.filter(l => l.type !== 'chat').slice(0, 2)
+        .map(l => `<div class="ticker-line">${escapeHtml(l.actor_name)}：${escapeHtml(l.message)}</div>`)
+        .join('');
+      $('logList').innerHTML = logs.length
+        ? logs.map(l => `
+            <div class="log-row">
+              <strong>${escapeHtml(l.actor_name)}</strong>
+              <span style="color:#6c6258;font-size:11px"> ${new Date(l.created_at).toLocaleTimeString()}</span>
+              <div>${escapeHtml(l.message)}</div>
+            </div>`).join('')
+        : '<div class="notice-inline">目前沒有紀錄。</div>';
+      renderChat();
+    }
+    async function sendChatMessage() {
+      if (!currentRoom) return alert('尚未連線到房間');
+      const input = $('chatInput');
+      const msg = input.value.trim();
+      if (!msg) return;
+      const actor = currentAccount?.display_name || $('actorName').value.trim() || (isGM ? 'GM' : '團員');
+      input.value = '';
+      await addLog(actor, 'chat', msg);
+    }
 
     function renderRoom() {
       if (!currentRoom) return;
@@ -1308,7 +1416,18 @@
     window.addEventListener('DOMContentLoaded', () => {
       $('actorName').value = localStorage.getItem('trpg_actor') || '';
       $('actorName').addEventListener('input', e => localStorage.setItem('trpg_actor', e.target.value));
-
+      $('chatToggle').onclick = () => {
+        const dock = $('chatDock');
+        dock.classList.toggle('collapsed');
+        $('chatToggleHint').textContent = dock.classList.contains('collapsed') ? '展開' : '收合';
+      };
+      $('btnSendChat').onclick = sendChatMessage;
+      $('chatInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendChatMessage();
+        }
+      });
       $('btnOpenAuth').onclick = () => openModal('modalAuth');
       $('btnLogoutAccount').onclick = logoutAccount;
       $('btnLoginAccount').onclick = loginAccount;
@@ -1339,6 +1458,20 @@
 
       connectRoom({ silent: true });
     });
+    <!-- 右下角常駐聊天室 -->
+  <div id="chatDock" class="chat-dock">
+    <div id="chatToggle" class="chat-head" title="點擊展開或收合">
+      <span>聊天室</span>
+      <span id="chatToggleHint" style="font-size:11px; color:#6c6258;">收合</span>
+    </div>
+    <div class="chat-body">
+      <div id="chatList" class="chat-list"></div>
+      <div class="chat-form">
+        <input id="chatInput" placeholder="輸入訊息..." />
+        <button class="primary" id="btnSendChat">送出</button>
+      </div>
+    </div>
+  </div>
   </script>
 </body>
 </html>
