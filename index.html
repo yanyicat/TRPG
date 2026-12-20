@@ -475,12 +475,22 @@
         padding: 3px 7px;
         font-size: 11.5px;
       }
-      .workspace {
+            .workspace {
+        display: block;
+        width: 100%;
+        max-width: 100vw;
+        overflow-x: hidden;
         min-height: calc(100vh - 102px - 52px);
         padding-bottom: 58px;
       }
+      .resizer { display: none; }
       .pane, .chat-pane {
+        display: none;
+        width: 100%;
+        max-width: 100vw;
         height: calc(100vh - 102px - 52px);
+        border-left: none;
+      }
       }
       body[data-mobile-tab="scene"] #centerPane { display: flex; }
       body[data-mobile-tab="chars"] #leftPane { display: flex; }
